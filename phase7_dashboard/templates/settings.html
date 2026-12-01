@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<section class="card settings-card">
+  <h2>Settings</h2>
+  {% if running %}<p class="note">Changes apply at the next Start.</p>{% endif %}
+  {% if saved %}<p class="saved">Saved.</p>{% endif %}
+  {% if errors %}
+  <ul class="errors">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+  {% endif %}
+  <form method="post" action="{{ url_for('settings') }}">
+    <label for="sensitivity">Sensitivity</label>
+    <select id="sensitivity" name="sensitivity">
+      {% for s in sensitivities %}<option value="{{ s }}"{% if form.sensitivity == s %} selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select>
+
+    <label for="room_name">Room name</label>
+    <input id="room_name" name="room_name" maxlength="40" value="{{ form.room_name }}">
+
+    <label for="alert_to">Caregiver phone(s)</label>
+    <input id="alert_to" name="alert_to" value="{{ form.alert_to }}" placeholder="+923001234567, +923007654321">
+    <p class="hint">One or more numbers separated by commas, each + country code and digits.</p>
+
+    <label for="camera_index">Camera</label>
+    <input id="camera_index" name="camera_index" inputmode="numeric" value="{{ form.camera_index }}">
+    <p class="hint">0 is the built-in webcam. Ignored when the Raspberry Pi camera is used.</p>
+
+    <button type="submit" class="primary">Save</button>
+  </form>
+</section>
+{% endblock %}

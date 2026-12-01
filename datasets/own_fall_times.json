@@ -1,0 +1,9 @@
+{
+  "_note": "Approximate second at which each fall reaches the floor, read from 2 s contact sheets of the original clips (about +-2 s). Fall counts per clip confirmed by the user on 2026-11-28. Augmented copies share these times.",
+  "own_fall_forward_1": [10, 16, 28, 38],
+  "own_fall_backward_1": [5, 17, 27, 39, 46],
+  "own_fall_left_1": [5, 15, 25, 35, 44],
+  "own_fall_right_1": [6, 17, 30, 42, 50],
+  "own_fall_slide_chair_1": [7, 19, 33, 42, 57, 67],
+  "own_fall_slide_chair_2": [29, 41]
+}

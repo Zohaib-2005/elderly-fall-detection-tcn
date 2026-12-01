@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Fall detection{% endblock %} · {{ room_name }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <div class="title">Fall detection · {{ room_name }}</div>
+  <nav>
+    <a href="{{ url_for('live') }}"{% if page == 'live' %} class="active"{% endif %}>Live</a>
+    <a href="{{ url_for('history') }}"{% if page == 'history' %} class="active"{% endif %}>History</a>
+    <a href="{{ url_for('results') }}"{% if page == 'results' %} class="active"{% endif %}>Results</a>
+    <a href="{{ url_for('settings') }}"{% if page == 'settings' %} class="active"{% endif %}>Settings</a>
+  </nav>
+</header>
+<main>
+{% block content %}{% endblock %}
+</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

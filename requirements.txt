@@ -1,0 +1,7 @@
+# Versions taken from the working system Python 3.14 on 2026-11-27.
+# cv2 there reports 5.1.0, which comes from the contrib package.
+# Do not install opencv-python alongside it (the two conflict).
+opencv-contrib-python==5.1.0.95
+mediapipe==1.2.3
+numpy==2.5.5
+flask==3.0.3

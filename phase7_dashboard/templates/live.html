@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Live{% endblock %}
+{% block content %}
+<section id="fall-card" class="card fall-card" hidden>
+  <div>
+    <div class="fall-title" id="fall-title">FALL DETECTED</div>
+    <div class="fall-line" id="fall-line"></div>
+  </div>
+  <button type="button" id="ok-btn" class="ok-btn">I'm OK</button>
+</section>
+
+<div class="live-grid">
+  <section class="card feed-card">
+    <div id="feed" class="feed">
+      <div id="feed-off" class="feed-off">Camera off</div>
+    </div>
+  </section>
+
+  <section class="card side">
+    <div id="state-box" class="state-box state-stopped">
+      <div id="state-label" class="state-label">STOPPED</div>
+      <div id="state-note" class="state-note"></div>
+    </div>
+    <div class="counters">
+      <div class="counter"><div class="num" id="people">0</div><div class="cap">People</div></div>
+      <div class="counter"><div class="num" id="down">0</div><div class="cap">Down</div></div>
+    </div>
+    <button type="button" id="toggle-btn" class="primary wide">Start detecting</button>
+    <button type="button" id="test-btn" class="secondary wide">Send test alert</button>
+    <div id="msg" class="msg"></div>
+  </section>
+</div>
+
+<div class="health">
+  <span class="pill" id="h-fps">FPS —</span>
+  <span class="pill" id="h-camera">Camera —</span>
+  <span class="pill" id="h-sms">SMS —</span>
+  <span class="pill" id="h-internet">Internet —</span>
+  <span class="pill" id="h-run">Not running</span>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='live.js') }}"></script>{% endblock %}

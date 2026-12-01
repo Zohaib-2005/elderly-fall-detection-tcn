@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+
+# Virtual environments / build
+.venv*/
+.dist/
+
+# Large data and model files
+datasets/raw/
+datasets/processed/
+*.task
+*.mp4
+phase1_mediapipe_pose/outputs/*.csv
+experiments/runs/
+
+# Local settings / secrets
+.env
+.claude/settings.local.json
+
+# Agent scratch
+.superpowers/
+
+# Dashboard settings (caregiver phones)
+phase7_dashboard/settings.json

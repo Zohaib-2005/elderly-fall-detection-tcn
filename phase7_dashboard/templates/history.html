@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}History{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Falls and alerts</h2>
+  {% if rows %}
+  <table class="history">
+    <thead><tr><th>Time</th><th>Person</th><th>SMS</th><th>Clip</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      {% set ids = row.track_ids | reject('none') | list %}
+      <tr>
+        <td>{{ row.time_iso | clock }}</td>
+        <td>{% if ids %}{% for t in ids %}P{{ t }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}—{% endif %}</td>
+        <td><span class="tag tag-{{ row.status }}">{{ labels.get(row.status, row.status) }}</span></td>
+        <td>
+          {% if row.clip_file %}
+          <details>
+            <summary>Play</summary>
+            <video controls preload="none" src="{{ url_for('clip', run=row.run, file=row.clip_file) }}"></video>
+          </details>
+          {% else %}<span class="muted">no clip</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No falls or alerts yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

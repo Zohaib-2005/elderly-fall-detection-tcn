@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Results{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Measured accuracy</h2>
+  <p class="muted">Recorded video clips the detector had never seen, played through the same live pipeline.</p>
+  {% if charts %}
+  <div class="donuts">
+    {% for c in charts %}
+    <figure class="donut">
+      <figcaption>{{ c.title }}</figcaption>
+      <svg viewBox="0 0 42 42" role="img" aria-label="{{ c.title }}: {{ c.pct }}% {{ c.centre }}">
+        <circle cx="21" cy="21" r="15.915" fill="none" class="ring-rest" stroke-width="5"></circle>
+        <circle cx="21" cy="21" r="15.915" fill="none" class="ring-{{ c.kind }}" stroke-width="5"
+                stroke-dasharray="{{ '%.2f' % (c.fraction * 100) }} {{ '%.2f' % (100 - c.fraction * 100) }}"
+                stroke-dashoffset="25"></circle>
+        <text x="21" y="21.5" class="donut-pct" text-anchor="middle">{{ c.pct }}%</text>
+        <text x="21" y="26.5" class="donut-cap" text-anchor="middle">{{ c.centre }}</text>
+      </svg>
+      <ul class="legend">
+        {% for kind, text in c.legend %}<li><span class="swatch swatch-{{ kind }}"></span>{{ text }}</li>{% endfor %}
+      </ul>
+    </figure>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">No results file found.</p>
+  {% endif %}
+</section>
+{% endblock %}
