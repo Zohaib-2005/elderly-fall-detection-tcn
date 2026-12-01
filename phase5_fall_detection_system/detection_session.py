@@ -138,12 +138,14 @@ class DetectionSession:
         latency_ms = (infer_end - infer_start) / 1e6
         # FALL DETECTION, per tracked person
         people = self.monitor.update(result.pose_landmarks or [], capture_ms, width, height)
-        down_ids = self.monitor.people_down()
+        anyone_down = bool(self.monitor.people_down())
+        down_ids = self.monitor.down_labels()  # shown numbers (P1, P2, ...), not internal IDs
 
         new_event = False
         for p in people:
             self.alerts.update(p.state, p.confidence, p.reason,
-                               track_id=p.track_id, people_down=down_ids, standing=p.standing)
+                               track_id=p.track_id, people_down=down_ids, standing=p.standing,
+                               label=p.label)
 
             # DEBUG: Print feature values every 30 frames
             if frame_idx % 30 == 0:
@@ -160,6 +162,7 @@ class DetectionSession:
                 self.fall_events.append({
                     "type": "fall_detected",
                     "track_id": p.track_id,
+                    "label": p.label,
                     "frame": frame_idx,
                     "timestamp": datetime.now().isoformat(),
                     "confidence": round(p.confidence, 3),
@@ -176,7 +179,7 @@ class DetectionSession:
         worst = max(people, key=lambda p: (SEVERITY[p.state], p.fallen_duration), default=None)
         fall_state = worst.state if worst else FallState.NORMAL
         fall_confidence = worst.confidence if worst else 0.0
-        if fall_state == FallState.NORMAL and down_ids:
+        if fall_state == FallState.NORMAL and anyone_down:
             fall_state = FallState.FALLEN  # a fallen person is briefly hidden
         fallen_duration = max((p.fallen_duration for p in people), default=0.0)
         states = worst.states if worst else None
@@ -203,7 +206,7 @@ class DetectionSession:
             people_count=len(people), down_ids=down_ids,  # visible now, not held tracks
         )
         for p in people:  # after the panel, so IDs are never hidden under the HUD
-            draw_person_label(annotated, p.box, p.track_id, p.state)
+            draw_person_label(annotated, p.box, p.label, p.state)
 
         self.alerts.tick()  # sends SMS whose "I'm OK" window has run out
         now = time.time()
@@ -221,11 +224,12 @@ class DetectionSession:
                         (20, height - 55), cv2.FONT_HERSHEY_DUPLEX, 0.9, (0, 165, 255), 2)
 
         # a clip error (disk, codec, locked clips.json) must not stop detection
-        _try(lambda: self.recorder.add(annotated, now, self.monitor.states(), rolling_fps),
+        _try(lambda: self.recorder.add(annotated, now, self.monitor.states(), rolling_fps,
+                                       labels=self.monitor.labels()),
              "clip recorder")
 
         alert = None
-        if down_ids or pending:
+        if anyone_down or pending:
             records = self.alerts.alerts_sent  # empty if paused before the first alert
             alert = {"down_ids": down_ids, "sms_in_s": sms_in_s,
                      "last_status": display_status(records[-1]) if records else None}

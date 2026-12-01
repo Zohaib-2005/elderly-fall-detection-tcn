@@ -464,6 +464,23 @@ def test_pending_alert_written_to_log_at_once():
     assert [r["status"] for r in data] == ["pending"], data
 
 
+def test_label_in_sms_text_and_record():
+    a = manager(cancel_s=10.0)
+    a.update(FallState.FALLING, .9, "x", track_id=7, people_down=[2], now=0.0, label=2)
+    rec = a.alerts_sent[-1]
+    assert "P2 may have fallen" in rec["message"] and "(P2)" in rec["message"], rec["message"]
+    assert rec["track_id"] == 7 and rec["label"] == 2 and rec["people_down"] == [2]
+    stand(a, [3.0, 3.5, 4.0, 4.5, 5.0], track_id=7)  # got-up still matches the internal ID
+    assert rec["status"] == "got_up", rec["status"]
+
+
+def test_label_defaults_to_track_id():
+    a = manager()
+    a.update(FallState.FALLING, .9, "x", track_id=3, now=0.0)
+    rec = a.alerts_sent[-1]
+    assert rec["label"] == 3 and "P3 may have fallen" in rec["message"]
+
+
 def main():
     tests = [v for k, v in globals().items() if k.startswith("test_")]
     for test in tests:

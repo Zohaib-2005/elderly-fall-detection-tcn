@@ -203,6 +203,21 @@ def test_states_includes_hidden_down_person():
     assert m.states()[1] in (FallState.FALLING, FallState.FALLEN), m.states()
 
 
+def test_results_carry_shown_numbers():
+    m = PersonMonitor()
+    r = m.update([skeleton(.25, 0), skeleton(.75, 0)], 0.0, 640, 480)
+    assert [p.label for p in r] == [1, 2]
+    assert m.labels() == {1: 1, 2: 2} and m.down_labels() == []
+
+
+def test_down_labels_are_shown_numbers():
+    m = PersonMonitor()
+    m.update([skeleton(.5, 0)], 0.0, 640, 480)
+    m.update([], 4000.0, 640, 480)  # id 1 dropped after > 3 s
+    run(m, fall_frames(.5)[:30], start_frame=81)  # same place again -> id 2, falls
+    assert m.people_down() == [2] and m.down_labels() == [1]
+
+
 def main():
     tests = [v for k, v in globals().items() if k.startswith("test_")]
     for test in tests:

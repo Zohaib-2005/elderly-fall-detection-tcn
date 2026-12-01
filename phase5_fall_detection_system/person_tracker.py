@@ -14,6 +14,13 @@ IDs start at 1, only increase and are never reused within a run. A person not
 seen for more than max_lost_s is dropped. No re-identification beyond that:
 someone who leaves for longer gets a new ID. Pure Python, no extra dependencies.
 
+shown_numbers() maps the internal IDs to the numbers people see (P1, P2, ...):
+1..N in arrival order, closing up when someone is dropped, so a person alone in
+the room is P1 however many IDs were used. While anyone is down (hold_ids not
+empty) the numbers do not close up, so the number in an alert SMS stays the one
+on screen; newcomers then still go to the end. Internal IDs keep keying all
+per-person state (detector, alerts, clips).
+
 suppress_duplicates removes a second skeleton MediaPipe sometimes returns for
 the same body (live run 2026-11-27: one box 75-99% inside the other; one such
 phantom reached FALLEN).
@@ -124,6 +131,7 @@ class PersonTracker:
         self._tracks = {}
         self._next_id = 1
         self.dropped = []
+        self._order = []  # internal IDs in arrival order; None = freed slot kept while someone is down
 
     @property
     def active_ids(self):
@@ -165,6 +173,7 @@ class PersonTracker:
                 tid = self._next_id
                 self._next_id += 1
                 self._tracks[tid] = _Track(tid, box, now_s)
+                self._order.append(tid)
                 ids[bi] = tid
 
         hold = set(hold_ids)
@@ -174,4 +183,11 @@ class PersonTracker:
         )
         for tid in self.dropped:
             del self._tracks[tid]
+        self._order = [None if tid in self.dropped else tid for tid in self._order]
+        if not hold:
+            self._order = [tid for tid in self._order if tid is not None]
         return ids
+
+    def shown_numbers(self):
+        """{internal track ID: number shown to people (1, 2, ...)} for active IDs."""
+        return {tid: n + 1 for n, tid in enumerate(self._order) if tid is not None}

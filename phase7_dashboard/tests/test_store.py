@@ -172,12 +172,27 @@ def test_history_shows_display_status():
     assert [r["status"] for r in rows] == ["sending", "not_sent", "failed"], rows
 
 
+def test_history_uses_label_else_track_id():
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        run = root / "run_20261201_120000"
+        write_json(run / "alerts.json", [
+            {"time": "2026-12-01T12:00:05", "track_id": 7, "label": 2, "status": "sent",
+             "dry_run": False, "results": []},
+            {"time": "2026-12-01T12:01:05", "track_id": 5, "status": "sent",  # old run: no label
+             "dry_run": False, "results": []},
+        ])
+        rows = load_history(root)
+    assert [r["track_ids"] for r in rows] == [[5], [2]], rows
+
+
 def main():
     tests = [test_defaults_when_missing, test_saved_settings_roundtrip, test_bad_phone_rejected,
              test_non_ascii_digits_rejected, test_multiple_phones_ok,
              test_history_links_alert_to_clip, test_history_alert_just_before_clip_links,
              test_history_clip_without_alert_no_sms, test_history_old_run_without_clips,
-             test_history_missing_root, test_results_numbers, test_history_shows_display_status]
+             test_history_missing_root, test_results_numbers, test_history_shows_display_status,
+             test_history_uses_label_else_track_id]
     for t in tests:
         t()
         print(f"PASS {t.__name__}")

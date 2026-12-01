@@ -52,7 +52,8 @@ class ClipRecorder:
         self._queue = queue.Queue()
         self._thread = None
 
-    def add(self, frame, t: float, states: dict, fps: float) -> None:
+    def add(self, frame, t: float, states: dict, fps: float, labels: dict | None = None) -> None:
+        """states: {track_id: FallState}; labels: {track_id: shown number} for clips.json."""
         copy = frame.copy()  # caller may reuse/draw on its array
         self._buffer.append((t, copy))
         while self._buffer[0][0] < t - self.pre_s:
@@ -71,7 +72,7 @@ class ClipRecorder:
         else:
             self._put(("frame", copy))
 
-        self._clip["track_ids"].update(down)
+        self._clip["track_ids"].update((labels or {}).get(i, i) for i in down)
         if entered_down:
             self._end_at = None
         if entered_fallen:

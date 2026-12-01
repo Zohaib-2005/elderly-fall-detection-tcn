@@ -253,8 +253,19 @@ def test_writer_error_is_logged_not_raised():
     rec.close(1012.0)  # no exception reaches the caller
 
 
+def test_clip_track_ids_use_labels():
+    rec, _ = make()
+    for i in range(int(round(12 * FPS))):
+        t = 1000.0 + i / FPS
+        state = D if 5 - 1e-9 <= t - 1000.0 < 6 - 1e-9 else N
+        rec.add(frame_at(t), t, {7: state}, FPS, labels={7: 1})
+    rec.flush()
+    assert [c["track_ids"] for c in rec.clips] == [[1]], rec.clips
+
+
 def main():
     tests = [
+        test_clip_track_ids_use_labels,
         test_no_fall_writes_nothing,
         test_preroll_3s_written_first,
         test_ends_3s_after_fallen,

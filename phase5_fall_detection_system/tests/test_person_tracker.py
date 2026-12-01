@@ -94,6 +94,55 @@ def test_down_track_held_longer():
     assert t.update([box(.31, .8, .4, .1)], 5.5, hold_ids={1}) == [1]
 
 
+def feed(t, xs, start, end, hold_ids=()):
+    """Same people (at x positions xs) seen every 0.1 s from start to end."""
+    s = start
+    while s <= end + 1e-9:
+        t.update([box(x, .5, .1, .4) for x in xs], s, hold_ids=hold_ids)
+        s = round(s + 0.1, 3)
+
+
+def test_shown_numbers_start_at_1_in_arrival_order():
+    t = PersonTracker()
+    t.update([box(.1, .5, .1, .4), box(.5, .5, .1, .4)], 0.0)
+    assert t.shown_numbers() == {1: 1, 2: 2}
+
+
+def test_shown_numbers_close_up_when_someone_leaves():
+    t = PersonTracker()
+    t.update([box(x, .5, .1, .4) for x in (.1, .3, .5, .7)], 0.0)
+    feed(t, (.1, .5, .7), 0.1, 3.5)  # id 2 (x .3) gone > 3 s
+    assert t.shown_numbers() == {1: 1, 3: 2, 4: 3}
+    return t
+
+
+def test_newcomer_gets_next_number():
+    t = test_shown_numbers_close_up_when_someone_leaves()
+    ids = t.update([box(x, .5, .1, .4) for x in (.1, .5, .7, .9)], 3.6)
+    assert ids == [1, 3, 4, 5]
+    assert t.shown_numbers() == {1: 1, 3: 2, 4: 3, 5: 4}
+
+
+def test_lone_person_back_after_long_gap_is_p1():
+    t = PersonTracker()
+    t.update([box(.2, .5, .1, .4)], 0.0)
+    t.update([], 4.0)
+    assert t.update([box(.8, .5, .1, .4)], 4.1) == [2]
+    assert t.shown_numbers() == {2: 1}
+
+
+def test_numbers_frozen_while_someone_down():
+    t = PersonTracker()
+    t.update([box(x, .5, .1, .4) for x in (.1, .4, .7)], 0.0)
+    feed(t, (.1, .7), 0.1, 3.5, hold_ids={3})  # id 2 leaves while id 3 is down
+    assert t.active_ids == [1, 3]
+    assert t.shown_numbers() == {1: 1, 3: 3}  # P3 keeps its number during the alert
+    assert t.update([box(x, .5, .1, .4) for x in (.1, .7, .95)], 3.6, hold_ids={3}) == [1, 3, 4]
+    assert t.shown_numbers() == {1: 1, 3: 3, 4: 4}  # newcomer goes to the end
+    t.update([box(x, .5, .1, .4) for x in (.1, .7, .95)], 3.7)  # nobody down any more
+    assert t.shown_numbers() == {1: 1, 3: 2, 4: 3}
+
+
 def test_far_jump_is_new_person():
     t = PersonTracker()
     t.update([box(.1, .5, .1, .4)], 0.0)

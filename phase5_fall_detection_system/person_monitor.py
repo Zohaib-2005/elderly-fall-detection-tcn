@@ -41,6 +41,7 @@ class PersonResult:
     fallen_duration: float
     entered_falling: bool
     standing: bool  # this frame: torso upright and legs under the hips
+    label: int      # number shown to people (P1, P2, ...); track_id stays internal
 
 
 # Velocity is measured per frame, so after a detection gap longer than this the
@@ -74,6 +75,15 @@ class PersonMonitor:
         """IDs whose last state is FALLING/FALLEN, including briefly hidden people."""
         return sorted(tid for tid, p in self._people.items() if p.last_state in DOWN_STATES)
 
+    def labels(self):
+        """{track_id: shown number} of every tracked person."""
+        return self.tracker.shown_numbers()
+
+    def down_labels(self):
+        """Shown numbers of people_down(), sorted."""
+        labels = self.labels()
+        return sorted(labels[tid] for tid in self.people_down() if tid in labels)
+
     def states(self):
         """{track_id: last FallState} of every tracked person, including briefly hidden ones."""
         return {tid: p.last_state for tid, p in self._people.items()}
@@ -93,6 +103,7 @@ class PersonMonitor:
         for tid in self.tracker.dropped:
             self._people.pop(tid, None)
 
+        labels = self.tracker.shown_numbers()
         results = []
         for landmarks, box, tid in zip(poses, boxes, ids):
             if tid is None:
@@ -134,6 +145,6 @@ class PersonMonitor:
                 track_id=tid, landmarks=landmarks, states=states, assessment=assessment,
                 box=box, features=features, state=state, confidence=confidence,
                 reason=reason, fallen_duration=person.detector.fallen_duration,
-                entered_falling=entered, standing=standing,
+                entered_falling=entered, standing=standing, label=labels[tid],
             ))
         return results

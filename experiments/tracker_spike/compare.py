@@ -77,6 +77,8 @@ def keypoint_distance(detection, tracked):
 def main():
     name = sys.argv[1] if len(sys.argv) > 1 else "solo"
     here = Path(__file__).resolve().parent
+    if not (here / f"{name}.avi").exists():
+        raise SystemExit(f"No recording {here / f'{name}.avi'}: run record.py {name} first")
     cap = cv2.VideoCapture(str(here / f"{name}.avi"))
     times_file = here / f"{name}_times.csv"
     times = [float(x) for x in times_file.read_text().split()[1:]] if times_file.exists() else None

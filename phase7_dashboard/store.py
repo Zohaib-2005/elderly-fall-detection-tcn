@@ -96,7 +96,7 @@ def load_history(runs_root: Path) -> list[dict]:
             if clip is not None:
                 linked.add(id(clip))
             rows.append((t, {"kind": "alert", "time_iso": record["time"],
-                             "track_ids": [record.get("track_id")],
+                             "track_ids": [record.get("label", record.get("track_id"))],  # shown number; old runs: track_id
                              "status": display_status(record), "run": run.name,
                              "clip_file": clip["file"] if clip else None}))
         for clip in clips:

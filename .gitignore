@@ -23,3 +23,6 @@ experiments/runs/
 
 # Dashboard settings (caregiver phones)
 phase7_dashboard/settings.json
+
+# Local test recordings (personal video, large)
+*.avi

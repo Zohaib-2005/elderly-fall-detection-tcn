@@ -125,7 +125,7 @@ class AlertManager:
     # ---- public API -------------------------------------------------------
     @_locked
     def update(self, state, confidence=0.0, reason="", track_id=1, people_down=None, now=None,
-               standing=False):
+               standing=False, label=None):
         """Call every frame for each person. Starts an alert when that person enters
         FALLING or FALLEN (whichever comes first).
 
@@ -135,6 +135,10 @@ class AlertManager:
 
         standing=True (caller sees the person on their feet) for got_up_s without
         a break cancels that person's pending SMS as "got_up", even while paused.
+
+        label: the number people see for this person (SMS text, History); defaults
+        to track_id. people_down should be shown numbers too. All matching stays
+        on track_id.
         """
         now = time.time() if now is None else now
         self._check_got_up(track_id, standing, now)
@@ -148,7 +152,7 @@ class AlertManager:
             print(f"[ALERT] P{track_id} suppressed (cooldown)")
             return False
         self._last_alert[track_id] = now
-        record = self._make_record(confidence, reason, track_id, people_down)
+        record = self._make_record(confidence, reason, track_id, people_down, label)
         record["status"] = "pending"
         record["send_at"] = now + self.cancel_s
         record["alert_at"] = now
@@ -258,10 +262,11 @@ class AlertManager:
         return dropped
 
     @_locked
-    def trigger(self, confidence=0.0, reason="", track_id=1, people_down=None, test=False):
+    def trigger(self, confidence=0.0, reason="", track_id=1, people_down=None, test=False,
+                label=None):
         """Fire the alarm and send the SMS now, no cancel window (manual test).
         test=True marks the message as a test."""
-        record = self._make_record(confidence, reason, track_id, people_down)
+        record = self._make_record(confidence, reason, track_id, people_down, label)
         if test:
             record["message"] = "TEST — not a real fall. " + record["message"]
         record["status"] = "sent"
@@ -275,14 +280,16 @@ class AlertManager:
         t.start()
         self._send_threads.append(t)
 
-    def _make_record(self, confidence, reason, track_id, people_down):
+    def _make_record(self, confidence, reason, track_id, people_down, label=None):
         when = datetime.now()
-        down = list(people_down) if people_down else [track_id]
+        label = track_id if label is None else label
+        down = list(people_down) if people_down else [label]
         ids = ", ".join(f"P{i}" for i in down)
-        text = (f"FALL ALERT at {self.location}: P{track_id} may have fallen "
+        text = (f"FALL ALERT at {self.location}: P{label} may have fallen "
                 f"({when:%Y-%m-%d %H:%M:%S}), confidence {confidence:.0%}. "
                 f"People down: {len(down)} ({ids}).   Please check immediately.")
-        record = {"time": when.isoformat(), "track_id": track_id, "people_down": down,
+        record = {"time": when.isoformat(), "track_id": track_id, "label": label,
+                  "people_down": down,
                   "confidence": round(float(confidence), 3),
                   "reason": reason, "message": text, "dry_run": self.dry_run, "results": []}
         self.alerts_sent.append(record)

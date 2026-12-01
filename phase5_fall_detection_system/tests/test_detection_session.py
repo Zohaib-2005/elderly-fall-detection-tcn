@@ -190,9 +190,21 @@ def test_step_alert_with_person_down_and_no_record():
     session, _, _ = make_session()
     session.open()
     session.monitor.people_down = lambda: [3]
+    session.monitor.down_labels = lambda: [3]
     r = session.step()
     session.close()
     assert r.alert == {"down_ids": [3], "sms_in_s": None, "last_status": None}
+
+
+def test_step_down_ids_are_shown_numbers():
+    """Internal ID 7 shown as P1: the dashboard and banner get 1, not 7."""
+    session, _, _ = make_session()
+    session.open()
+    session.monitor.people_down = lambda: [7]
+    session.monitor.down_labels = lambda: [1]
+    r = session.step()
+    session.close()
+    assert r.down_ids == [1] and r.alert["down_ids"] == [1], (r.down_ids, r.alert)
 
 
 def test_close_writes_fall_events_json():
@@ -285,6 +297,7 @@ def main():
         test_close_runs_every_step_when_one_fails,
         test_step_alert_shows_pending_sms,
         test_step_alert_with_person_down_and_no_record,
+        test_step_down_ids_are_shown_numbers,
         test_close_writes_fall_events_json,
         test_no_full_run_video_written,
         test_recorder_error_does_not_stop_detection,
