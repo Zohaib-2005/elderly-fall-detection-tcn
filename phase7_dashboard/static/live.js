@@ -57,7 +57,8 @@
     box.className = "state-box state-" + (state === "STARTING" ? "stopped" : state.toLowerCase());
     $("state-label").textContent = state === "STARTING" ? "Starting…" : state;
     $("state-note").textContent = s.running ? "" : (NOTES[s.ended_reason] ||
-      (s.ended_reason && s.ended_reason.indexOf("error") === 0 ? "Detection stopped by an error" : ""));
+      (s.ended_reason && s.ended_reason.indexOf("error") === 0
+        ? "Detection stopped by an error: " + s.ended_reason.slice(7) : ""));
 
     $("people").textContent = s.people;
     $("down").textContent = s.down_ids.length;
@@ -67,6 +68,7 @@
       btn.textContent = s.running ? "Stop detecting" : "Start detecting";
       btn.className = (s.running ? "stop" : "primary") + " wide";
       setFeed(s.running);
+      $("camera-type").disabled = s.running;  // the camera is picked before Start
     }
 
     const card = $("fall-card");
@@ -99,8 +101,10 @@
     setTimeout(poll, POLL_MS);
   }
 
-  async function post(url) {
-    const r = await fetch(url, { method: "POST" });
+  async function post(url, body) {
+    const r = await fetch(url, body === undefined ? { method: "POST" } : {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
     return r.json();
   }
 
@@ -119,7 +123,7 @@
       busy = true;
       btn.disabled = true;
       btn.textContent = "Starting…";
-      try { await post("/api/start"); } finally { busy = false; btn.disabled = false; }
+      try { await post("/api/start", { camera_type: $("camera-type").value }); } finally { busy = false; btn.disabled = false; }
     }
   });
 

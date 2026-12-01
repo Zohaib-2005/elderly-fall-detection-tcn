@@ -39,9 +39,10 @@ class FakeSession:
     mode = "frames"
 
     def __init__(self, run_dir, camera_index=0, sensitivity="medium", location="Room 1",
-                 recipients=None):
+                 recipients=None, camera_type=None):
         self.run_dir = Path(run_dir)
-        self.kwargs = dict(camera_index=camera_index, sensitivity=sensitivity,
+        self.kwargs = dict(camera_index=camera_index, camera_type=camera_type,
+                           sensitivity=sensitivity,
                            location=location, recipients=recipients)
         self.alerts = None
         self.opened = self.closed = False
@@ -222,7 +223,7 @@ def test_settings_used_at_start():
         root = Path(d)
         (root / "settings.json").write_text(json.dumps(
             {"sensitivity": "high", "room_name": "Ward 3", "alert_to": ["+923001234567"],
-             "camera_index": 1}))
+             "camera_index": 1, "camera_type": "pi"}))
         r = make_runner(root)
         assert r.status()["sms_configured"] is False  # no API key
         os.environ["TEXTBEE_API_KEY"] = "secret-key-123"
@@ -233,7 +234,8 @@ def test_settings_used_at_start():
         assert st["sms_configured"] is True and "secret-key-123" not in json.dumps(st)
         r.start()
         r.stop()
-    assert FakeSession.created[0].kwargs == dict(camera_index=1, sensitivity="high",
+    assert FakeSession.created[0].kwargs == dict(camera_index=1, camera_type="pi",
+                                                 sensitivity="high",
                                                  location="Ward 3", recipients=["+923001234567"])
 
 

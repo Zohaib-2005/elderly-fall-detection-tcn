@@ -10,17 +10,21 @@ import re
 from datetime import datetime
 from pathlib import Path
 
+from phase1_mediapipe_pose.camera import CAMERA_TYPES, pi_camera_available
 from phase1_mediapipe_pose.config import CAMERA_INDEX, CAMERA_NAME
 from phase5_fall_detection_system.alert_system import display_status
 
 SENSITIVITIES = ("low", "medium", "high")
 PHONE_RE = re.compile(r"^\+[0-9]{8,15}$")  # ASCII digits only (\d accepts Urdu digits)
+PK_PHONE_RE = re.compile(r"^\+92[0-9]{10}$")  # textbee queues a short number without error
 # An alert may be logged just before its clip starts (same frame, different clocks).
 LINK_EARLY_S = 1.0
 
 # alert_to is filled from ALERT_TO when settings are loaded (load_env() may run after import).
 DEFAULTS = {"sensitivity": "medium", "room_name": CAMERA_NAME, "alert_to": [],
-            "camera_index": CAMERA_INDEX}
+            "camera_index": CAMERA_INDEX,
+            # chosen on the Live page next to Start; first run: Pi camera if picamera2 is installed
+            "camera_type": "pi" if pi_camera_available() else "usb"}
 
 
 def _split_phones(text):
@@ -40,6 +44,8 @@ def load_settings(path) -> dict:
     saved = _read_json(path)
     if isinstance(saved, dict):
         settings.update({k: v for k, v in saved.items() if k in DEFAULTS})
+    if settings["camera_type"] not in CAMERA_TYPES:
+        settings["camera_type"] = DEFAULTS["camera_type"]
     return settings
 
 
@@ -58,6 +64,9 @@ def validate_settings(form: dict) -> tuple[dict, list[str]]:
     for phone in phones:
         if not PHONE_RE.match(phone):
             errors.append(f"Phone {phone!r} must look like +923001234567 (+ then 8-15 digits).")
+        elif phone.startswith("+92") and not PK_PHONE_RE.match(phone):
+            errors.append(f"Phone {phone!r}: a Pakistani number needs 10 digits after +92, "
+                          f"like +923001234567.")
     camera = str(form.get("camera_index", "")).strip()
     camera_ok = re.fullmatch(r"[0-9]", camera) is not None  # one ASCII digit: 0-9
     if not camera_ok:

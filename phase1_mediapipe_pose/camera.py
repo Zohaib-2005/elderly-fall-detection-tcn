@@ -1,11 +1,13 @@
 """Camera opening.
 
 On a Raspberry Pi with a ribbon camera (e.g. Camera Module 3 NoIR) OpenCV cannot
-open the camera, so picamera2 is used when it is installed (Pi OS:
-`sudo apt install python3-picamera2`; a venv needs --system-site-packages).
-Otherwise: DirectShow first (fast on Windows), then the default backend
-(USB webcams on Linux).
+open the camera, so picamera2 is used for it (Pi OS: `sudo apt install python3-picamera2`; a venv
+needs --system-site-packages). camera_type picks the camera: "pi" (ribbon camera),
+"usb" (OpenCV webcam at `index`: DirectShow first, fast on Windows, then the default
+backend for Linux), or None (pi when picamera2 is installed, else usb).
 """
+
+import importlib.util
 
 import cv2
 
@@ -31,12 +33,19 @@ class PiCamera:
         self.cam.close()
 
 
-def open_camera(index=CAMERA_INDEX, width=CAMERA_WIDTH, height=CAMERA_HEIGHT):
-    try:
-        import picamera2  # noqa: F401  (only installed on the Pi)
-    except ImportError:
-        pass
-    else:
+CAMERA_TYPES = ("pi", "usb")
+
+
+def pi_camera_available():
+    return importlib.util.find_spec("picamera2") is not None  # only installed on the Pi
+
+
+def open_camera(index=CAMERA_INDEX, width=CAMERA_WIDTH, height=CAMERA_HEIGHT, camera_type=None):
+    if camera_type is None:
+        camera_type = "pi" if pi_camera_available() else "usb"
+    if camera_type == "pi":
+        if not pi_camera_available():
+            raise RuntimeError("Pi camera needs picamera2: sudo apt install python3-picamera2")
         return PiCamera(width, height)
 
     camera = cv2.VideoCapture(index, cv2.CAP_DSHOW)
@@ -44,7 +53,7 @@ def open_camera(index=CAMERA_INDEX, width=CAMERA_WIDTH, height=CAMERA_HEIGHT):
         camera.release()
         camera = cv2.VideoCapture(index)
     if not camera.isOpened():
-        raise RuntimeError("Cannot open webcam. Close other camera apps.")
+        raise RuntimeError(f"Cannot open USB webcam {index}. Plug it in or close other camera apps.")
 
     camera.set(cv2.CAP_PROP_FRAME_WIDTH, width)
     camera.set(cv2.CAP_PROP_FRAME_HEIGHT, height)

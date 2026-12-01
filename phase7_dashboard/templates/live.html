@@ -25,6 +25,11 @@
       <div class="counter"><div class="num" id="people">0</div><div class="cap">People</div></div>
       <div class="counter"><div class="num" id="down">0</div><div class="cap">Down</div></div>
     </div>
+    <label for="camera-type">Camera</label>
+    <select id="camera-type">
+      <option value="pi"{% if camera_type == "pi" %} selected{% endif %}>Pi camera (ribbon)</option>
+      <option value="usb"{% if camera_type == "usb" %} selected{% endif %}>USB webcam</option>
+    </select>
     <button type="button" id="toggle-btn" class="primary wide">Start detecting</button>
     <button type="button" id="test-btn" class="secondary wide">Send test alert</button>
     <div id="msg" class="msg"></div>

@@ -67,7 +67,7 @@ class DetectorRunner:
             settings = load_settings(self.settings_path)
             run_dir = self._new_run_dir()
             session = self.session_factory(
-                run_dir, camera_index=settings["camera_index"],
+                run_dir, camera_index=settings["camera_index"], camera_type=settings["camera_type"],
                 sensitivity=settings["sensitivity"], location=settings["room_name"],
                 recipients=settings["alert_to"])
             self._stop.clear()

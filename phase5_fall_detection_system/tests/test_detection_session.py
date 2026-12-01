@@ -260,7 +260,8 @@ def test_cli_main_uses_dashboard_settings():
     root = Path(tempfile.mkdtemp())
     settings = root / "settings.json"
     settings.write_text(json.dumps({"sensitivity": "high", "room_name": "Ward 3",
-                                    "alert_to": ["+923001234567"], "camera_index": 1}))
+                                    "alert_to": ["+923001234567"], "camera_index": 1,
+                                    "camera_type": "pi"}))
     made = []
 
     class FakeSession:
@@ -280,12 +281,45 @@ def test_cli_main_uses_dashboard_settings():
     finally:
         (main_mod.OUTPUT_ROOT, main_mod.SETTINGS_PATH, main_mod.DetectionSession,
          main_mod.run_session) = saved
-    assert made[0].kwargs == {"camera_index": 1, "sensitivity": "high", "location": "Ward 3",
+    assert made[0].kwargs == {"camera_index": 1, "camera_type": "pi", "sensitivity": "high",
+                              "location": "Ward 3",
                               "recipients": ["+923001234567"]}, made[0].kwargs
+
+
+def test_pi_camera_without_picamera2_gives_clear_error():
+    from phase1_mediapipe_pose import camera
+    real = camera.pi_camera_available
+    camera.pi_camera_available = lambda: False
+    try:
+        camera.open_camera(camera_type="pi")
+    except RuntimeError as exc:
+        assert "picamera2" in str(exc), exc
+    else:
+        raise AssertionError("no error without picamera2")
+    finally:
+        camera.pi_camera_available = real
+
+
+def test_session_passes_camera_type_to_open_camera():
+    from phase5_fall_detection_system import detection_session as ds
+    seen = []
+    real = ds.open_camera
+    ds.open_camera = lambda index, camera_type=None: seen.append((index, camera_type)) or SimpleNamespace(release=lambda: None)
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            s = DetectionSession(Path(d), camera_index=2, camera_type="pi",
+                                 landmarker=SimpleNamespace(close=lambda: None))
+            s.open()
+            s.close()
+    finally:
+        ds.open_camera = real
+    assert seen == [(2, "pi")], seen
 
 
 def main():
     tests = [
+        test_pi_camera_without_picamera2_gives_clear_error,
+        test_session_passes_camera_type_to_open_camera,
         test_step_returns_annotated_frame_and_normal,
         test_step_returns_none_when_read_fails,
         test_camera_lost_ends_after_5s,

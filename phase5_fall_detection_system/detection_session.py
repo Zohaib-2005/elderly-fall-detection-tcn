@@ -68,9 +68,11 @@ class StepResult:
 
 class DetectionSession:
     def __init__(self, run_dir: Path, camera_index=CAMERA_INDEX, sensitivity="medium",
-                 location=CAMERA_NAME, recipients=None, camera=None, landmarker=None):
+                 location=CAMERA_NAME, recipients=None, camera=None, landmarker=None,
+                 camera_type=None):
         self.run_dir = Path(run_dir)
         self.camera_index = camera_index
+        self.camera_type = camera_type  # "pi", "usb" or None (auto), see camera.open_camera
         self.sensitivity = sensitivity
         self.location = location
         self.recipients = recipients
@@ -91,7 +93,7 @@ class DetectionSession:
         self.run_dir.mkdir(parents=True, exist_ok=True)
         self.monitor = PersonMonitor(sensitivity=self.sensitivity)
         if self.camera is None:
-            self.camera = open_camera(self.camera_index)
+            self.camera = open_camera(self.camera_index, camera_type=self.camera_type)
         if self.landmarker is None:
             self.landmarker = create_landmarker(ensure_model())
         load_env()  # TEXTBEE_API_KEY / ALERT_TO from the git-ignored .env

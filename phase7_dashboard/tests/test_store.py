@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # project root
 
 from phase1_mediapipe_pose.config import CAMERA_INDEX, CAMERA_NAME
 from phase7_dashboard.store import (
+    DEFAULTS,
     load_history,
     load_results,
     load_settings,
@@ -43,7 +44,8 @@ def test_defaults_when_missing():
         s = load_settings(Path(d) / "settings.json")
     assert s == {"sensitivity": "medium", "room_name": CAMERA_NAME,
                  "alert_to": ["+923001111111", "+923002222222"],
-                 "camera_index": CAMERA_INDEX}, s
+                 "camera_index": CAMERA_INDEX, "camera_type": DEFAULTS["camera_type"]}, s
+    assert DEFAULTS["camera_type"] in ("pi", "usb")
 
 
 def test_saved_settings_roundtrip():
@@ -53,7 +55,7 @@ def test_saved_settings_roundtrip():
                                                   camera_index="2"))
         assert errors == [], errors
         save_settings(path, settings)
-        assert load_settings(path) == settings
+        assert load_settings(path) == dict(settings, camera_type=DEFAULTS["camera_type"])
         assert settings == {"sensitivity": "high", "room_name": "Ward 3",
                             "alert_to": ["+923001234567"], "camera_index": 2}
 
@@ -73,6 +75,25 @@ def test_non_ascii_digits_rejected():
     assert errors, "Urdu digits accepted as a phone"
     settings, errors = validate_settings(form(camera_index="²"))  # superscript two
     assert errors, "superscript digit accepted as camera index"
+
+
+def test_pakistan_phone_needs_10_digits_after_92():
+    # 2026-12-01: a saved number one digit short passed the 8-15 digit check; textbee
+    # queued it with HTTP 200 and the SMS silently never arrived.
+    for bad in ("+92315554524", "+9231555452412"):
+        settings, errors = validate_settings(form(alert_to=bad))
+        assert errors, bad
+    settings, errors = validate_settings(form(alert_to="+923155545241"))
+    assert errors == [], errors
+
+
+def test_bad_saved_camera_type_falls_back():
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "settings.json"
+        write_json(path, {"camera_type": "potato"})
+        assert load_settings(path)["camera_type"] == DEFAULTS["camera_type"]
+        write_json(path, {"camera_type": "usb"})
+        assert load_settings(path)["camera_type"] == "usb"
 
 
 def test_multiple_phones_ok():
@@ -188,7 +209,8 @@ def test_history_uses_label_else_track_id():
 
 def main():
     tests = [test_defaults_when_missing, test_saved_settings_roundtrip, test_bad_phone_rejected,
-             test_non_ascii_digits_rejected, test_multiple_phones_ok,
+             test_non_ascii_digits_rejected, test_pakistan_phone_needs_10_digits_after_92,
+             test_bad_saved_camera_type_falls_back, test_multiple_phones_ok,
              test_history_links_alert_to_clip, test_history_alert_just_before_clip_links,
              test_history_clip_without_alert_no_sms, test_history_old_run_without_clips,
              test_history_missing_root, test_results_numbers, test_history_shows_display_status,

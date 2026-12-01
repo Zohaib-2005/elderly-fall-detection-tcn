@@ -13,6 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # project root
 
 from phase7_dashboard.app import create_app
+from phase7_dashboard.store import DEFAULTS
 
 RESULTS_PATH = Path(__file__).resolve().parents[1] / "results.json"
 RUN = "run_20261130_120000"
@@ -143,6 +144,22 @@ def test_video_feed_camera_off_when_stopped():
         assert e.runner.watchers == 0
 
 
+def test_start_saves_camera_type_from_dropdown():
+    with Env() as e:
+        html = e.client.get("/").data.decode()
+        assert 'id="camera-type"' in html and "Pi camera" in html and "USB webcam" in html
+        r = e.client.post("/api/start", json={"camera_type": "potato"})
+        assert r.status_code == 400 and e.runner.calls == []
+        assert e.client.post("/api/start", json={"camera_type": "pi"}).get_json() == {"ok": True}
+        saved = json.loads(e.settings_path.read_text(encoding="utf-8"))
+        assert saved["camera_type"] == "pi" and e.runner.calls == ["start"], saved
+        assert '<option value="pi" selected>' in e.client.get("/").data.decode()
+        # saving the Settings form keeps the camera picked on the Live page
+        e.client.post("/settings", data={"sensitivity": "high", "room_name": "Ward 3",
+                                         "alert_to": "+923001234567", "camera_index": "0"})
+        assert json.loads(e.settings_path.read_text(encoding="utf-8"))["camera_type"] == "pi"
+
+
 def test_settings_invalid_phone_shows_error_and_not_saved():
     with Env() as e:
         r = e.client.post("/settings", data={"sensitivity": "high", "room_name": "Ward 3",
@@ -157,7 +174,8 @@ def test_settings_invalid_phone_shows_error_and_not_saved():
         assert r.status_code == 302
         saved = json.loads(e.settings_path.read_text(encoding="utf-8"))
         assert saved == {"sensitivity": "high", "room_name": "Ward 3",
-                         "alert_to": ["+923001234567"], "camera_index": 1}, saved
+                         "alert_to": ["+923001234567"], "camera_index": 1,
+                         "camera_type": DEFAULTS["camera_type"]}, saved
         html = e.client.get("/settings").data.decode()
         assert "Ward 3" in html and "Changes apply at the next Start" not in html
         e.runner.running = True
@@ -276,7 +294,7 @@ def main():
     os.environ.setdefault("ALERT_TO", "+923001234567")
     tests = [test_pages_open_without_login, test_api_start_stop_ok_calls_runner,
              test_status_json_shape, test_video_feed_registers_watcher,
-             test_video_feed_camera_off_when_stopped,
+             test_video_feed_camera_off_when_stopped, test_start_saves_camera_type_from_dropdown,
              test_settings_invalid_phone_shows_error_and_not_saved,
              test_clip_path_traversal_rejected, test_history_lists_rows_with_player,
              test_results_page_has_no_dataset_names, test_no_secret_in_settings_page,

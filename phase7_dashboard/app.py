@@ -23,6 +23,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from phase1_mediapipe_pose.camera import CAMERA_TYPES
 from phase7_dashboard.store import (SENSITIVITIES, load_history, load_results, load_settings,
                                     save_settings, validate_settings)
 
@@ -75,7 +76,8 @@ def create_app(runner, runs_root: Path, settings_path: Path,
     # ---- pages --------------------------------------------------------------
     @app.get("/")
     def live():
-        return render_template("live.html", page="live")
+        return render_template("live.html", page="live",
+                               camera_type=load_settings(settings_path)["camera_type"])
 
     @app.get("/history")
     def history():
@@ -108,7 +110,7 @@ def create_app(runner, runs_root: Path, settings_path: Path,
         if request.method == "POST":
             values, errors = validate_settings(request.form)
             if not errors:
-                save_settings(settings_path, values)
+                save_settings(settings_path, dict(load_settings(settings_path), **values))
                 return redirect(url_for("settings", saved=1))
             form = {k: request.form.get(k, "") for k in
                     ("sensitivity", "room_name", "alert_to", "camera_index")}
@@ -156,6 +158,13 @@ def create_app(runner, runs_root: Path, settings_path: Path,
 
     @app.post("/api/start")
     def api_start():
+        """Optional JSON {"camera_type": "pi"|"usb"} from the Live page dropdown; it is
+        saved to settings.json (so the CLI uses it too) before the run starts."""
+        camera_type = (request.get_json(silent=True) or {}).get("camera_type")
+        if camera_type is not None:
+            if camera_type not in CAMERA_TYPES:
+                return jsonify(ok=False, error="camera_type must be pi or usb"), 400
+            save_settings(settings_path, dict(load_settings(settings_path), camera_type=camera_type))
         return jsonify(ok=runner.start())
 
     @app.post("/api/stop")

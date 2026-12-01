@@ -48,6 +48,7 @@ def main():
     load_env()  # before load_settings: ALERT_TO is the default for alert_to
     settings = load_settings(SETTINGS_PATH)
     session = DetectionSession(run_dir, camera_index=settings["camera_index"],
+                               camera_type=settings["camera_type"],
                                sensitivity=settings["sensitivity"],
                                location=settings["room_name"], recipients=settings["alert_to"])
 
