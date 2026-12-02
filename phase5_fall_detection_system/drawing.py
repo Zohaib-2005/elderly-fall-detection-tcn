@@ -74,140 +74,51 @@ def draw_pose_with_fall_state(frame, landmarks, states, connections, fall_state)
                             (255, 255, 255), 1, cv2.LINE_AA)
 
 
-def draw_fall_alert(frame, fall_state, confidence, fallen_duration, down_ids=None):
-    """Draw prominent fall alert overlay (fall_state = most severe person's state)."""
+def draw_tag(frame, text, x, y, color, scale=0.55):
+    """Small text on a see-through dark box (top-left at x, y); returns the box height."""
+    (tw, th), base = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, scale, 1)
     h, w = frame.shape[:2]
-    down_ids = down_ids or []
-
-    if fall_state == FallState.FALLING:
-        # Red flashing alert
-        cv2.rectangle(frame, (0, 0), (w, h), (0, 0, 255), 15)
-
-        alert_text = "!!! FALL DETECTED !!!"
-        font_scale = 1.5
-        thickness = 4
-        (text_w, text_h), _ = cv2.getTextSize(alert_text, cv2.FONT_HERSHEY_DUPLEX, font_scale, thickness)
-
-        # Draw black background
-        cv2.rectangle(frame, (w//2 - text_w//2 - 20, h//2 - text_h - 20),
-                     (w//2 + text_w//2 + 20, h//2 + text_h + 20),
-                     (0, 0, 0), -1)
-
-        # Draw text
-        cv2.putText(frame, alert_text,
-                   (w//2 - text_w//2, h//2 + text_h//2),
-                   cv2.FONT_HERSHEY_DUPLEX, font_scale,
-                   (255, 255, 255), thickness, cv2.LINE_AA)
-
-        # Who is down + confidence
-        conf_text = f"Confidence: {confidence:.0%}"
-        if down_ids:
-            conf_text = f"Down: {format_ids(down_ids)} | {conf_text}"
-        cv2.putText(frame, conf_text,
-                   (w//2 - 100, h//2 + text_h + 30),
-                   cv2.FONT_HERSHEY_SIMPLEX, 0.7,
-                   (255, 255, 255), 2, cv2.LINE_AA)
-
-    elif fall_state == FallState.FALLEN:
-        # Orange persistent warning
-        cv2.rectangle(frame, (0, 0), (w, h), (0, 165, 255), 12)
-
-        alert_text = f"{len(down_ids)} PEOPLE DOWN" if len(down_ids) >= 2 else "PERSON FALLEN"
-        duration_text = f"{fallen_duration:.1f}s"
-        if down_ids:
-            duration_text = f"{format_ids(down_ids)} | {duration_text}"
-
-        font_scale = 1.2
-        thickness = 3
-        (text_w, text_h), _ = cv2.getTextSize(alert_text, cv2.FONT_HERSHEY_DUPLEX, font_scale, thickness)
-
-        # Draw background
-        cv2.rectangle(frame, (10, h - 120), (w - 10, h - 10),
-                     (0, 0, 0), -1)
-        cv2.rectangle(frame, (10, h - 120), (w - 10, h - 10),
-                     (0, 165, 255), 3)
-
-        # Draw text
-        cv2.putText(frame, alert_text, (30, h - 70),
-                   cv2.FONT_HERSHEY_DUPLEX, font_scale,
-                   (255, 255, 255), thickness, cv2.LINE_AA)
-
-        cv2.putText(frame, duration_text, (30, h - 30),
-                   cv2.FONT_HERSHEY_DUPLEX, 1.0,
-                   (0, 165, 255), 2, cv2.LINE_AA)
+    x2, y2 = min(x + tw + 12, w), min(y + th + base + 10, h)
+    roi = frame[y:y2, x:x2]
+    roi[:] = roi // 2  # darken 50% so the video still shows through
+    cv2.putText(frame, text, (x + 6, y + th + 5), cv2.FONT_HERSHEY_SIMPLEX, scale,
+                color, 1, cv2.LINE_AA)
+    return y2 - y
 
 
-def draw_panel_v5(frame, result, states, assessment, fall_state, fall_confidence,
-                  fallen_duration, latency_ms, capture_fps, processing_fps,
-                  frame_index, elapsed_ms, people_count=0, down_ids=None):
-    """Enhanced panel with fall detection status.
+def draw_fall_alert(frame, fall_state, confidence, fallen_duration, down_ids=None):
+    """Thin coloured frame border while someone is FALLING (red) or FALLEN (orange).
 
-    The quality lines describe `assessment` (one person); fall_state is the
-    most severe state across everyone; the People line covers all tracked IDs.
+    The text for the fall lives in the one-line HUD (draw_hud) and the per-person label.
+    """
+    if fall_state in (FallState.FALLING, FallState.FALLEN):
+        h, w = frame.shape[:2]
+        cv2.rectangle(frame, (0, 0), (w - 1, h - 1), STATE_COLORS[fall_state], 6)
+
+
+def draw_hud(frame, assessment, fall_state, fallen_duration, processing_fps,
+             people_count=0, down_ids=None):
+    """One compact see-through status line in the top-left corner, plus a framing hint.
+
+    Keeps the camera view clear; detailed joint-quality numbers are no longer drawn.
     """
     panel = frame.copy()
-    h, w = panel.shape[:2]
     down_ids = down_ids or []
-    people_line = f"People: {people_count} | Down: {len(down_ids)}"
-    if down_ids:
-        people_line += f" ({format_ids(down_ids)})"
-
-    # Draw background panel
-    cv2.rectangle(panel, (0, 0), (w, 236), (20, 20, 20), -1)
-
-    if assessment is not None:
-        a = assessment
-        g = a["groups"]
-
-        # Fall detection status line
-        if fall_state == FallState.FALLEN:
-            status_color = (0, 165, 255)  # Orange
-            status_text = f"FALL STATUS: FALLEN ({fallen_duration:.1f}s)"
-        elif fall_state == FallState.FALLING:
-            status_color = (0, 0, 255)  # Red
-            status_text = f"FALL STATUS: FALLING ({fall_confidence:.0%})"
-        else:
-            status_color = (0, 255, 0)  # Green
-            status_text = "FALL STATUS: NORMAL"
-
-        lines = [
-            "MEDIAPIPE LITE V5 + FALL DETECTION",
-            status_text,
-            people_line,
-            f"Pose: YES | {a['status']}",
-            f"Critical joints: {a['critical_valid']}/8 ({a['quality_percent']:.0f}%)",
-            f"Shoulders {g['shoulders']['valid']}/2 | Hips {g['hips']['valid']}/2 | "
-            f"Knees {g['knees']['valid']}/2 | Ankles {g['ankles']['valid']}/2",
-            f"Latency {latency_ms:.1f}ms | Processing FPS {processing_fps:.1f}",
-            f"Capture FPS {capture_fps:.1f}",
-        ]
-
-        if not a["framing_ok"]:
-            cv2.rectangle(panel, (0, h - 62), (w, h - 28), (0, 0, 200), -1)
-            cv2.putText(panel, "FRAMING: legs out of frame - step back / tilt camera",
-                       (10, h - 40), cv2.FONT_HERSHEY_SIMPLEX, 0.5,
-                       (255, 255, 255), 1, cv2.LINE_AA)
+    who = format_ids(down_ids)
+    if fall_state == FallState.FALLING:
+        text = f"FALL DETECTED {who}".strip()
+    elif fall_state == FallState.FALLEN:
+        what = f"{len(down_ids)} DOWN" if len(down_ids) >= 2 else "FALLEN"
+        text = f"{what} {who} {fallen_duration:.0f}s".replace("  ", " ")
+    elif people_count:
+        text = f"OK | {people_count} {'person' if people_count == 1 else 'people'} | {processing_fps:.0f} FPS"
     else:
-        lines = [
-            "MEDIAPIPE LITE V5 + FALL DETECTION",
-            "FALL STATUS: N/A (NO POSE)",
-            people_line,
-            "Pose: NO",
-            f"Latency {latency_ms:.1f}ms | Processing FPS {processing_fps:.1f}",
-            f"Capture FPS {capture_fps:.1f}",
-            "Check framing, occlusion and lighting",
-        ]
-        status_color = (128, 128, 128)
-
-    for i, line in enumerate(lines):
-        color = (0, 255, 0) if i == 0 else status_color if i == 1 else (245, 245, 245)
-        weight = 2 if i == 0 else 2 if i == 1 else 1
-        cv2.putText(panel, line, (10, 23 + i * 27),
-                   cv2.FONT_HERSHEY_SIMPLEX, 0.48,
-                   color, weight, cv2.LINE_AA)
-
-    cv2.putText(panel, f"Frame {frame_index} | Elapsed {elapsed_ms / 1000:.2f}s",
-               (10, h - 12), cv2.FONT_HERSHEY_SIMPLEX, 0.48,
-               (255, 255, 0), 1, cv2.LINE_AA)
-
+        text = f"No person | {processing_fps:.0f} FPS"
+    if fall_state == FallState.FALLING:
+        color = (90, 90, 255)  # lighter red, readable on the dark box
+    else:
+        color = STATE_COLORS[fall_state] if fall_state != FallState.NORMAL or people_count else (200, 200, 200)
+    y = 8 + draw_tag(panel, text, 8, 8, color, 0.6) + 4
+    if assessment is not None and not assessment["framing_ok"]:
+        draw_tag(panel, "Legs not visible - step back", 8, y, (0, 200, 255), 0.45)
     return panel

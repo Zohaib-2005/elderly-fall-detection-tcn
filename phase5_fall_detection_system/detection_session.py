@@ -21,7 +21,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
-import cv2
 import numpy as np
 
 from phase1_mediapipe_pose.camera import open_camera
@@ -37,9 +36,10 @@ from phase5_fall_detection_system.clip_recorder import ClipRecorder
 from phase5_fall_detection_system.drawing import (
     SEVERITY,
     draw_fall_alert,
-    draw_panel_v5,
+    draw_hud,
     draw_person_label,
     draw_pose_with_fall_state,
+    draw_tag,
 )
 from phase5_fall_detection_system.fall_classifier import FallState
 from phase5_fall_detection_system.person_monitor import PersonMonitor
@@ -102,7 +102,6 @@ class DetectionSession:
         self.recorder = ClipRecorder(self.run_dir / "clips")
         self.connections = get_connections()
         self._origin_ns = None
-        self._previous_capture_ns = None
         self._previous_complete_ns = None
         self._previous_mp_ts = -1
         self._processing_intervals = deque(maxlen=30)
@@ -121,23 +120,14 @@ class DetectionSession:
         frame_idx = self.frame_idx
         capture_ms = (capture_ns - self._origin_ns) / 1e6
 
-        if self._previous_capture_ns is None:
-            capture_fps = 0.0
-        else:
-            interval_s = (capture_ns - self._previous_capture_ns) / 1e9
-            capture_fps = 1.0 / interval_s if interval_s > 0 else 0.0
-        self._previous_capture_ns = capture_ns
-
         mp_ts = max(int(capture_ms), self._previous_mp_ts + 1)
         self._previous_mp_ts = mp_ts
 
         mp_image = to_mp_image(frame)
 
-        infer_start = time.perf_counter_ns()
         result = self.landmarker.detect_for_video(mp_image, mp_ts)
         infer_end = time.perf_counter_ns()
 
-        latency_ms = (infer_end - infer_start) / 1e6
         # FALL DETECTION, per tracked person
         people = self.monitor.update(result.pose_landmarks or [], capture_ms, width, height)
         anyone_down = bool(self.monitor.people_down())
@@ -184,7 +174,6 @@ class DetectionSession:
         if fall_state == FallState.NORMAL and anyone_down:
             fall_state = FallState.FALLEN  # a fallen person is briefly hidden
         fallen_duration = max((p.fallen_duration for p in people), default=0.0)
-        states = worst.states if worst else None
         assessment = worst.assessment if worst else None
 
         if self._previous_complete_ns is not None:
@@ -201,10 +190,8 @@ class DetectionSession:
             draw_pose_with_fall_state(frame, p.landmarks, p.states, self.connections, p.state)
         draw_fall_alert(frame, fall_state, fall_confidence, fallen_duration, down_ids)
 
-        annotated = draw_panel_v5(
-            frame, result, states, assessment, fall_state, fall_confidence,
-            fallen_duration, latency_ms, capture_fps, rolling_fps,
-            frame_idx, capture_ms,
+        annotated = draw_hud(
+            frame, assessment, fall_state, fallen_duration, rolling_fps,
             people_count=len(people), down_ids=down_ids,  # visible now, not held tracks
         )
         for p in people:  # after the panel, so IDs are never hidden under the HUD
@@ -217,13 +204,11 @@ class DetectionSession:
         if pending:
             left = max(0.0, min(pending) - now)
             sms_in_s = round(left)  # same number the overlay shows
-            cv2.putText(annotated, f"SMS in {left:.0f} s - press I'm OK",
-                        (20, height - 20), cv2.FONT_HERSHEY_DUPLEX, 0.9, (0, 0, 255), 2)
+            draw_tag(annotated, f"SMS in {left:.0f}s - press I'm OK", 8, height - 34, (80, 80, 255))
         paused_left = self.alerts.pause_left()
         if paused_left > 0:
             mins, secs = divmod(int(paused_left), 60)
-            cv2.putText(annotated, f"ALERTS PAUSED {mins:02d}:{secs:02d} - press P to resume",
-                        (20, height - 55), cv2.FONT_HERSHEY_DUPLEX, 0.9, (0, 165, 255), 2)
+            draw_tag(annotated, f"Alerts paused {mins:02d}:{secs:02d}", 8, height - 64, (0, 165, 255))
 
         # a clip error (disk, codec, locked clips.json) must not stop detection
         _try(lambda: self.recorder.add(annotated, now, self.monitor.states(), rolling_fps,
