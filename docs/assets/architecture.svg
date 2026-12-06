@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="530" viewBox="0 0 1200 530" role="img" aria-labelledby="title desc">
+  <title id="title">Fall detection system architecture</title>
+  <desc id="desc">Camera frames pass through MediaPipe pose detection, quality assessment and feature extraction, then a per-person tracker and rule-based detector. The shared session sends events to the dashboard or CLI, alerts, and short fall clips.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#f8fbff"/>
+      <stop offset="1" stop-color="#edf3fb"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#72829a"/>
+    </marker>
+    <style>
+      text{font-family:Inter,Segoe UI,Arial,sans-serif;fill:#17243a}
+      .title{font-size:27px;font-weight:700}
+      .subtitle{font-size:14px;fill:#617089}
+      .label{font-size:17px;font-weight:650}
+      .detail{font-size:13px;fill:#52627a}
+      .box{fill:#fff;stroke:#d7e1ef;stroke-width:1.5}
+      .core{fill:#eaf2ff;stroke:#9dbbee}
+      .output{fill:#f4f7fb;stroke:#cbd6e5}
+      .link{fill:none;stroke:#72829a;stroke-width:2;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1200" height="530" rx="24" fill="url(#bg)"/>
+  <text x="54" y="58" class="title">From camera frame to caregiver alert</text>
+  <text x="54" y="84" class="subtitle">One shared lightweight pipeline powers both the web dashboard and developer CLI.</text>
+
+  <rect x="50" y="145" width="160" height="100" rx="16" class="box"/>
+  <text x="130" y="184" text-anchor="middle" class="label">Camera</text>
+  <text x="130" y="211" text-anchor="middle" class="detail">USB / Raspberry Pi</text>
+  <path d="M210 195H246" class="link"/>
+
+  <rect x="250" y="145" width="180" height="100" rx="16" class="core"/>
+  <text x="340" y="181" text-anchor="middle" class="label">Pose + quality</text>
+  <text x="340" y="207" text-anchor="middle" class="detail">MediaPipe landmarks</text>
+  <text x="340" y="226" text-anchor="middle" class="detail">validity / framing</text>
+  <path d="M430 195H466" class="link"/>
+
+  <rect x="470" y="145" width="180" height="100" rx="16" class="core"/>
+  <text x="560" y="181" text-anchor="middle" class="label">Pose features</text>
+  <text x="560" y="207" text-anchor="middle" class="detail">angle · hip drop</text>
+  <text x="560" y="226" text-anchor="middle" class="detail">velocity · body shape</text>
+  <path d="M650 195H686" class="link"/>
+
+  <rect x="690" y="145" width="190" height="100" rx="16" class="core"/>
+  <text x="785" y="181" text-anchor="middle" class="label">Person monitor</text>
+  <text x="785" y="207" text-anchor="middle" class="detail">stable IDs + per-person</text>
+  <text x="785" y="226" text-anchor="middle" class="detail">NORMAL → FALLING → FALLEN</text>
+  <path d="M880 195H916" class="link"/>
+
+  <rect x="920" y="145" width="230" height="100" rx="16" class="box"/>
+  <text x="1035" y="181" text-anchor="middle" class="label">DetectionSession</text>
+  <text x="1035" y="207" text-anchor="middle" class="detail">single per-frame pipeline</text>
+  <text x="1035" y="226" text-anchor="middle" class="detail">used by both front ends</text>
+
+  <path d="M1035 245V316H260V346" class="link"/>
+  <path d="M1035 245V346" class="link"/>
+  <path d="M1035 245V316H950V346" class="link"/>
+
+  <rect x="90" y="350" width="340" height="105" rx="16" class="output"/>
+  <text x="260" y="390" text-anchor="middle" class="label">Dashboard / CLI</text>
+  <text x="260" y="418" text-anchor="middle" class="detail">live status · person labels · history</text>
+
+  <rect x="490" y="350" width="340" height="105" rx="16" class="output"/>
+  <text x="660" y="390" text-anchor="middle" class="label">Caregiver alert</text>
+  <text x="660" y="418" text-anchor="middle" class="detail">local alarm + optional SMS via TextBee</text>
+
+  <rect x="890" y="350" width="220" height="105" rx="16" class="output"/>
+  <text x="1000" y="390" text-anchor="middle" class="label">Short clips</text>
+  <text x="1000" y="418" text-anchor="middle" class="detail">asynchronous WebM writer</text>
+</svg>

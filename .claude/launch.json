@@ -4,7 +4,7 @@
     {
       "name": "dashboard",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["phase7_dashboard/app.py"],
+      "runtimeArgs": ["app/dashboard/app.py"],
       "port": 5000
     }
   ]
