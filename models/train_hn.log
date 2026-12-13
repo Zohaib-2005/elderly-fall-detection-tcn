@@ -1,0 +1,74 @@
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797165926.527095    1756 cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 AVX512F FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797165930.992064    1756 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.
+Device for training: cuda
+Using the own folds saved in models/cv_results_run2.json
+Own fold 0: ['own_adl_bend_1', 'own_adl_sit_2', 'own_fall_right_1']
+Own fold 1: ['own_adl_close_1', 'own_adl_walk_1', 'own_fall_slide_chair_1']
+Own fold 2: ['own_adl_kneel_1', 'own_fall_backward_1']
+Own fold 3: ['own_adl_lie_1', 'own_fall_forward_1', 'own_fall_slide_chair_2']
+Own fold 4: ['own_adl_sit_1', 'own_fall_left_1']
+
+Fold 0: train windows [5686, 1617, 2345], val windows [1667, 89, 313]
+  [fold 0] [stage 1] TCN: best epoch 25, val macroF1=0.730 fallF1=0.768
+  [fold 0] hard negatives: 37 of 3774 normal-clip windows have P(fall) >= 0.5; repeating each 4x
+  [fold 0] [stage 2] TCN: best epoch 16, val macroF1=0.703 fallF1=0.771
+  [fold 0] TCN: event recall 23/23, FA 16 in 4.3 min (3.74/min)  elapsed 351s
+
+Fold 1: train windows [5948, 1571, 2357], val windows [1402, 101, 310]
+  [fold 1] [stage 1] TCN: best epoch 15, val macroF1=0.721 fallF1=0.818
+  [fold 1] hard negatives: 29 of 4087 normal-clip windows have P(fall) >= 0.5; repeating each 4x
+  [fold 1] [stage 2] TCN: best epoch 18, val macroF1=0.743 fallF1=0.827
+  [fold 1] TCN: event recall 24/24, FA 20 in 3.8 min (5.23/min)  elapsed 699s
+
+Fold 2: train windows [5856, 1608, 2417], val windows [1497, 91, 277]
+  [fold 2] [stage 1] TCN: best epoch 7, val macroF1=0.740 fallF1=0.800
+  [fold 2] hard negatives: 117 of 3972 normal-clip windows have P(fall) >= 0.5; repeating each 4x
+  [fold 2] [stage 2] TCN: best epoch 17, val macroF1=0.753 fallF1=0.805
+  [fold 2] TCN: event recall 23/23, FA 11 in 3.2 min (3.47/min)  elapsed 1049s
+
+Fold 3: train windows [5574, 1516, 2304], val windows [1776, 116, 334]
+  [fold 3] [stage 1] TCN: best epoch 17, val macroF1=0.733 fallF1=0.798
+  [fold 3] hard negatives: 17 of 3928 normal-clip windows have P(fall) >= 0.5; repeating each 4x
+  [fold 3] [stage 2] TCN: best epoch 6, val macroF1=0.687 fallF1=0.725
+  [fold 3] TCN: event recall 22/24, FA 18 in 3.8 min (4.72/min)  elapsed 1377s
+
+Fold 4: train windows [6025, 1588, 2342], val windows [1327, 98, 314]
+  [fold 4] [stage 1] TCN: best epoch 17, val macroF1=0.743 fallF1=0.810
+  [fold 4] hard negatives: 11 of 4097 normal-clip windows have P(fall) >= 0.5; repeating each 4x
+  [fold 4] [stage 2] TCN: best epoch 15, val macroF1=0.772 fallF1=0.878
+  [fold 4] TCN: event recall 22/23, FA 7 in 2.8 min (2.54/min)  elapsed 1725s
+  [final] [stage 1] TCN: best epoch 7, val macroF1=0.771 fallF1=0.842
+  [final] hard negatives: 71 of 4327 normal-clip windows have P(fall) >= 0.5; repeating each 4x
+  [final] [stage 2] TCN: best epoch 25, val macroF1=0.763 fallF1=0.847
+Saved /content/elderly-fall-detection/models/fall_tcn_hn.onnx (params 34,843, ONNX max diff 2.38e-06)
+
+# TCN vs GRU (5-fold, video-grouped validation)
+
+Training device: cuda. Validation = public-val clips + one own fold (StratifiedGroupKFold by video,
+stratified fall/normal). Detector thresholds are the `MLFallDetector` medium preset in every fold (no tuning
+on validation). False alarms count alarms in normal clips only. No model is selected here.
+
+## Per fold
+
+| Fold | Own clips held out | Model | Best epoch | Macro F1 | Fall F1 | Falls caught | False alarms | Normal min | FA / min |
+|---:|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 0 | adl_bend_1, adl_sit_2, fall_right_1 | TCN | 16 | 0.703 | 0.771 | 23/23 | 16 | 4.3 | 3.74 |
+| 1 | adl_close_1, adl_walk_1, fall_slide_chair_1 | TCN | 18 | 0.743 | 0.827 | 24/24 | 20 | 3.8 | 5.23 |
+| 2 | adl_kneel_1, fall_backward_1 | TCN | 17 | 0.753 | 0.805 | 23/23 | 11 | 3.2 | 3.47 |
+| 3 | adl_lie_1, fall_forward_1, fall_slide_chair_2 | TCN | 6 | 0.687 | 0.725 | 22/24 | 18 | 3.8 | 4.72 |
+| 4 | adl_sit_1, fall_left_1 | TCN | 15 | 0.772 | 0.878 | 22/23 | 7 | 2.8 | 2.54 |
+
+## Averages and own out-of-fold totals
+
+| Model | Params | ONNX size | Macro F1 (mean) | Fall F1 (mean) | Fall recall (pooled) | FA / min (pooled) | Own falls caught (OOF) | Own false alarms (OOF) | ONNX latency / window |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| TCN | 34,843 | 151 KB | 0.731 | 0.801 | 97.4% | 4.04 | 24/27 | 41 in 7.9 min (5.18/min) | 0.136 ms |
+
+Latency: ONNX Runtime, CPU, 2 threads, batch 1, median of 300 runs on the machine that ran this script. The Raspberry Pi 5 will be slower.
+
+Rule-based baseline for reference: 79/88 public test falls (89.8%), own 21/27 falls with 17 false alerts in 7.9 min (2.15/min).
+
+Saved models/fall_tcn.onnx, models/fall_gru.onnx, /content/elderly-fall-detection/models/cv_results_hn.json, /content/elderly-fall-detection/evaluation/results/tcn_vs_gru_results_hn.md  (total 2083s)

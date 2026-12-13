@@ -1,0 +1,252 @@
+{
+  "device": "cuda",
+  "folds": [
+    [
+      "own_adl_bend_1",
+      "own_adl_sit_2",
+      "own_fall_right_1"
+    ],
+    [
+      "own_adl_close_1",
+      "own_adl_walk_1",
+      "own_fall_slide_chair_1"
+    ],
+    [
+      "own_adl_kneel_1",
+      "own_fall_backward_1"
+    ],
+    [
+      "own_adl_lie_1",
+      "own_fall_forward_1",
+      "own_fall_slide_chair_2"
+    ],
+    [
+      "own_adl_sit_1",
+      "own_fall_left_1"
+    ]
+  ],
+  "fold_rows": {
+    "TCN": [
+      {
+        "fold": 0,
+        "epoch": 16,
+        "macro_f1": 0.7027751159733387,
+        "fall_f1": 0.7713625866050808,
+        "fall_window_recall": 0.8308457711442786,
+        "falls": 23,
+        "caught": 23,
+        "recall": 1.0,
+        "false_alarms": 16,
+        "normal_minutes": 4.273053827968316,
+        "fa_per_min": 3.7443946751327086
+      },
+      {
+        "fold": 1,
+        "epoch": 18,
+        "macro_f1": 0.7425781227421293,
+        "fall_f1": 0.8273291925465839,
+        "fall_window_recall": 0.8102189781021898,
+        "falls": 24,
+        "caught": 24,
+        "recall": 1.0,
+        "false_alarms": 20,
+        "normal_minutes": 3.8266425600924805,
+        "fa_per_min": 5.226513761326234
+      },
+      {
+        "fold": 2,
+        "epoch": 17,
+        "macro_f1": 0.7528636935550536,
+        "fall_f1": 0.8053691275167785,
+        "fall_window_recall": 0.8152173913043478,
+        "falls": 23,
+        "caught": 23,
+        "recall": 1.0,
+        "false_alarms": 11,
+        "normal_minutes": 3.169574771965496,
+        "fa_per_min": 3.470497082855929
+      },
+      {
+        "fold": 3,
+        "epoch": 6,
+        "macro_f1": 0.6866125411119818,
+        "fall_f1": 0.725050916496945,
+        "fall_window_recall": 0.7911111111111111,
+        "falls": 24,
+        "caught": 22,
+        "recall": 0.9166666666666666,
+        "false_alarms": 18,
+        "normal_minutes": 3.810108581959379,
+        "fa_per_min": 4.724274810757061
+      },
+      {
+        "fold": 4,
+        "epoch": 15,
+        "macro_f1": 0.7724086113017679,
+        "fall_f1": 0.8778054862842892,
+        "fall_window_recall": 0.8543689320388349,
+        "falls": 23,
+        "caught": 22,
+        "recall": 0.9565217391304348,
+        "false_alarms": 7,
+        "normal_minutes": 2.750901422134983,
+        "fa_per_min": 2.544620444656748
+      }
+    ]
+  },
+  "own_oof": {
+    "TCN": {
+      "own_adl_bend_1": {
+        "label": "adl",
+        "minutes": 1.3778812619426752,
+        "alarms": 10
+      },
+      "own_adl_sit_2": {
+        "label": "adl",
+        "minutes": 0.9125445993589743,
+        "alarms": 1
+      },
+      "own_fall_right_1": {
+        "label": "fall",
+        "minutes": 0.9226694520412209,
+        "alarms": 8,
+        "falls": 5,
+        "caught": 5,
+        "extra": 3
+      },
+      "own_adl_close_1": {
+        "label": "adl",
+        "minutes": 0.9138750150060024,
+        "alarms": 7
+      },
+      "own_adl_walk_1": {
+        "label": "adl",
+        "minutes": 0.9301395784198114,
+        "alarms": 8
+      },
+      "own_fall_slide_chair_1": {
+        "label": "fall",
+        "minutes": 1.2781412060085837,
+        "alarms": 8,
+        "falls": 6,
+        "caught": 6,
+        "extra": 2
+      },
+      "own_adl_kneel_1": {
+        "label": "adl",
+        "minutes": 1.186946805298829,
+        "alarms": 2
+      },
+      "own_fall_backward_1": {
+        "label": "fall",
+        "minutes": 0.9130807180513847,
+        "alarms": 8,
+        "falls": 5,
+        "caught": 5,
+        "extra": 3
+      },
+      "own_adl_lie_1": {
+        "label": "adl",
+        "minutes": 1.827480615292712,
+        "alarms": 9
+      },
+      "own_fall_forward_1": {
+        "label": "fall",
+        "minutes": 0.7597349474528681,
+        "alarms": 7,
+        "falls": 4,
+        "caught": 3,
+        "extra": 4
+      },
+      "own_fall_slide_chair_2": {
+        "label": "fall",
+        "minutes": 0.910407342369478,
+        "alarms": 4,
+        "falls": 2,
+        "caught": 1,
+        "extra": 3
+      },
+      "own_adl_sit_1": {
+        "label": "adl",
+        "minutes": 0.7682734554683163,
+        "alarms": 4
+      },
+      "own_fall_left_1": {
+        "label": "fall",
+        "minutes": 0.8336073241959064,
+        "alarms": 6,
+        "falls": 5,
+        "caught": 4,
+        "extra": 2
+      }
+    }
+  },
+  "summary": {
+    "TCN": {
+      "params": 34843,
+      "latency_ms": 0.13616350020129175,
+      "macro_f1": 0.7314476169368542,
+      "fall_f1": 0.8013834618899354,
+      "recall": 0.9743589743589743,
+      "fa_per_min": 4.038074292674838,
+      "own_oof": {
+        "falls": 27,
+        "caught": 24,
+        "recall": 0.8888888888888888,
+        "false_alarms": 41,
+        "normal_minutes": 7.917141330787321,
+        "fa_per_min": 5.178636869922183
+      },
+      "pub_val_recall_mean": 1.0,
+      "pub_val_fa_per_min_mean": 3.1271625863443635
+    }
+  },
+  "finals": {
+    "TCN": {
+      "arch": "TCN",
+      "params": 34843,
+      "window_size": 32,
+      "num_features": 46,
+      "sample_rate_hz": 20.0,
+      "classes": [
+        "NORMAL",
+        "FALLING",
+        "FALLEN"
+      ],
+      "final_best_epoch": 25,
+      "final_public_val_window_metrics": {
+        "acc": 0.8993576017130621,
+        "NORMAL_prec": 0.9486203615604186,
+        "NORMAL_rec": 0.9495238095238095,
+        "NORMAL_f1": 0.9490718705378391,
+        "FALLING_prec": 0.45,
+        "FALLING_rec": 0.5769230769230769,
+        "FALLING_f1": 0.5056179775280899,
+        "FALLEN_prec": 0.872,
+        "FALLEN_rec": 0.7985347985347986,
+        "FALLEN_f1": 0.8336520076481836,
+        "macro_f1": 0.7627806185713709,
+        "fall_recall": 0.8461538461538461,
+        "fall_fpr": 0.05047619047619047,
+        "fall_f1": 0.8473609129814551,
+        "score": 0.7831750843892422
+      },
+      "onnx_max_diff": 2.384185791015625e-06,
+      "trained_on": "public-train + all 13 own originals; checkpoint chosen on public-val",
+      "hard_negatives": {
+        "factor": 4,
+        "threshold": 0.5,
+        "pos_weight_scale": 0.85
+      }
+    }
+  },
+  "hard_negatives": [
+    4,
+    0.5,
+    0.85
+  ],
+  "archs": [
+    "TCN"
+  ],
+  "tag": "hn"
+}

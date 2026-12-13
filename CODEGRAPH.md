@@ -54,3 +54,12 @@ Self-running plain-function test modules are grouped under `tests/core/`, `tests
 - Camera angle and framing affect normalized image-space features; own-camera false alarms remain too frequent for unattended use.
 - Pi performance, multi-person real-world behavior, SMS delivery reliability, and VP80 playback on the Pi are not verified.
 - Dashboard has no authentication; expose it only to a trusted private network.
+
+## ML detector additions (2026-12-13)
+
+- `core/ml_features.py`: 46-feature vector per frame (13 joints relative to hip + visibility, 7 posture values), resampling to 20 Hz.
+- `core/ml_fall_detector.py`: `MLFallDetector` (ONNX, rolling buffer, EMA, NORMAL/FALLING/FALLEN state machine, `alarm_on`, `recovery_check`); `DEFAULT_ONNX_PATH` = `models/fall_tcn_hn.onnx`; `ML_TUNED_PRESETS` by sensitivity.
+- `core/person_monitor.py`: `PersonMonitor(detector_type='ml'|'rule')`, default `ml` with the tuned preset; falls back to rule if the model file is missing.
+- `app/dashboard/store.py`: `detector` setting (`ml` default, `rule` fallback) used by `runner.py` and `scripts/run_detector.py`.
+- `scripts/prepare_sequences.py` (tracks + windows), `scripts/train_models.py` (TCN/GRU CV, hard negatives, ONNX export), `scripts/tune_ml_thresholds.py` (validation-only threshold sweep), `scripts/benchmark_pi5.py` (end-to-end FPS/latency/temperature).
+- `evaluation/evaluate_ml.py` (public test + own vs rule, `--model`/`--preset`), `evaluation/verify_ml.py` (leakage + ONNX loading checks), `evaluation/own_fall_peaks.py` (per-fall out-of-fold probabilities).

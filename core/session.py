@@ -69,11 +69,12 @@ class StepResult:
 class DetectionSession:
     def __init__(self, run_dir: Path, camera_index=CAMERA_INDEX, sensitivity="medium",
                  location=CAMERA_NAME, recipients=None, camera=None, landmarker=None,
-                 camera_type=None):
+                 camera_type=None, detector_type="ml"):
         self.run_dir = Path(run_dir)
         self.camera_index = camera_index
         self.camera_type = camera_type  # "pi", "usb" or None (auto), see camera.open_camera
         self.sensitivity = sensitivity
+        self.detector_type = detector_type
         self.location = location
         self.recipients = recipients
         self.camera = camera
@@ -91,7 +92,7 @@ class DetectionSession:
             return
         self._opened = True
         self.run_dir.mkdir(parents=True, exist_ok=True)
-        self.monitor = PersonMonitor(sensitivity=self.sensitivity)
+        self.monitor = PersonMonitor(sensitivity=self.sensitivity, detector_type=self.detector_type)
         if self.camera is None:
             self.camera = open_camera(self.camera_index, camera_type=self.camera_type)
         if self.landmarker is None:

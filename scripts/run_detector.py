@@ -1,7 +1,8 @@
 """Live fall-detection developer CLI.
 
-Webcam -> MediaPipe pose -> normalized features -> rule-based fall state
-machine -> on-screen alert + alarm/SMS.
+Webcam -> MediaPipe pose -> normalized features -> ML sequence model (default:
+models/fall_tcn_hn.onnx, tuned preset) or the rule-based state machine (Settings or --detector rule)
+-> on-screen alert + alarm/SMS.
 
 The per-frame work lives in core.session.DetectionSession (shared with
 the dashboard); this script only adds the OpenCV window and the keys.
@@ -18,6 +19,7 @@ fall_events.json, clips.json and clips/clip_*.webm (short fall clips only,
 no full-run video).
 """
 
+import argparse
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -35,6 +37,10 @@ SETTINGS_PATH = Path(__file__).resolve().parents[1] / "app" / "dashboard" / "set
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--detector", choices=("ml", "rule"), default=None,
+                    help="override the dashboard setting: ml = hard-negative TCN (default), rule = rule-based")
+    args = ap.parse_args()
     recording_id = datetime.now().strftime("%Y%m%d_%H%M%S")
     run_dir = OUTPUT_ROOT / f"run_{recording_id}"
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -50,7 +56,9 @@ def main():
     session = DetectionSession(run_dir, camera_index=settings["camera_index"],
                                camera_type=settings["camera_type"],
                                sensitivity=settings["sensitivity"],
-                               location=settings["room_name"], recipients=settings["alert_to"])
+                               location=settings["room_name"], recipients=settings["alert_to"],
+                               detector_type=args.detector or settings["detector"])
+    print(f"Fall classifier: {args.detector or settings['detector']}")
 
     def on_frame(r):
         cv2.imshow("Elderly Fall Detection", r.annotated)

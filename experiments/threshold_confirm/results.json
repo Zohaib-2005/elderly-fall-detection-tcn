@@ -1,0 +1,192 @@
+{
+  "model": "models/fall_tcn_hn.onnx (out-of-fold logits)",
+  "data": "5 CV validation folds; public test not used",
+  "results": [
+    {
+      "name": "A: 0.92 / 8 frames (current default = Medium)",
+      "config": {
+        "alarm_on": "falling",
+        "ema_alpha": 0.65,
+        "enter_fall_prob": 0.92,
+        "confirm_frames": 8
+      },
+      "recall": 0.7863247863247863,
+      "precision": 0.8363636363636363,
+      "f1": 0.8105726872246696,
+      "own_caught": 20,
+      "own_falls": 27,
+      "own_fa": 11,
+      "own_min": 7.917141330787321,
+      "own_fa_per_min": 1.3893903797352198,
+      "pub_caught": 72,
+      "pub_falls": 90,
+      "pub_alarmed": 6,
+      "pub_normal": 60,
+      "delay_own": {
+        "n": 20,
+        "median_s": -0.2873622912386118,
+        "mean_s": -0.5139134704493158
+      },
+      "delay_le2i": {
+        "n": 47,
+        "median_s": 0.6799999999999997,
+        "mean_s": 0.7226189787234042
+      }
+    },
+    {
+      "name": "B: 0.92 / 6 frames",
+      "config": {
+        "alarm_on": "falling",
+        "ema_alpha": 0.65,
+        "enter_fall_prob": 0.92,
+        "confirm_frames": 6
+      },
+      "recall": 0.8034188034188035,
+      "precision": 0.8173913043478261,
+      "f1": 0.810344827586207,
+      "own_caught": 20,
+      "own_falls": 27,
+      "own_fa": 12,
+      "own_min": 7.917141330787321,
+      "own_fa_per_min": 1.5156985960747853,
+      "pub_caught": 74,
+      "pub_falls": 90,
+      "pub_alarmed": 7,
+      "pub_normal": 60,
+      "delay_own": {
+        "n": 20,
+        "median_s": -0.3202858748221935,
+        "mean_s": -0.5600130729352356
+      },
+      "delay_le2i": {
+        "n": 47,
+        "median_s": 0.5999999999999996,
+        "mean_s": 0.6407045106382976
+      }
+    },
+    {
+      "name": "C: 0.92 / 5 frames",
+      "config": {
+        "alarm_on": "falling",
+        "ema_alpha": 0.65,
+        "enter_fall_prob": 0.92,
+        "confirm_frames": 5
+      },
+      "recall": 0.8034188034188035,
+      "precision": 0.8034188034188035,
+      "f1": 0.8034188034188035,
+      "own_caught": 20,
+      "own_falls": 27,
+      "own_fa": 12,
+      "own_min": 7.917141330787321,
+      "own_fa_per_min": 1.5156985960747853,
+      "pub_caught": 74,
+      "pub_falls": 90,
+      "pub_alarmed": 8,
+      "pub_normal": 60,
+      "delay_own": {
+        "n": 20,
+        "median_s": -0.33674766661398436,
+        "mean_s": -0.5945861284324501
+      },
+      "delay_le2i": {
+        "n": 47,
+        "median_s": 0.5599999999999996,
+        "mean_s": 0.6010238723404254
+      }
+    },
+    {
+      "name": "D: 0.90 / 8 frames",
+      "config": {
+        "alarm_on": "falling",
+        "ema_alpha": 0.65,
+        "enter_fall_prob": 0.9,
+        "confirm_frames": 8
+      },
+      "recall": 0.8034188034188035,
+      "precision": 0.8245614035087719,
+      "f1": 0.8138528138528138,
+      "own_caught": 21,
+      "own_falls": 27,
+      "own_fa": 11,
+      "own_min": 7.917141330787321,
+      "own_fa_per_min": 1.3893903797352198,
+      "pub_caught": 73,
+      "pub_falls": 90,
+      "pub_alarmed": 7,
+      "pub_normal": 60,
+      "delay_own": {
+        "n": 21,
+        "median_s": -0.30206598598599044,
+        "mean_s": -0.4921577031722374
+      },
+      "delay_le2i": {
+        "n": 47,
+        "median_s": 0.6399999999999997,
+        "mean_s": 0.700987914893617
+      }
+    },
+    {
+      "name": "High: 0.86 / 8 frames",
+      "config": {
+        "alarm_on": "falling",
+        "ema_alpha": 0.65,
+        "enter_fall_prob": 0.86,
+        "confirm_frames": 8
+      },
+      "recall": 0.8205128205128205,
+      "precision": 0.8067226890756303,
+      "f1": 0.8135593220338982,
+      "own_caught": 21,
+      "own_falls": 27,
+      "own_fa": 13,
+      "own_min": 7.917141330787321,
+      "own_fa_per_min": 1.6420068124143508,
+      "pub_caught": 75,
+      "pub_falls": 90,
+      "pub_alarmed": 7,
+      "pub_normal": 60,
+      "delay_own": {
+        "n": 21,
+        "median_s": -0.44648362362362093,
+        "mean_s": -0.5611453329264258
+      },
+      "delay_le2i": {
+        "n": 47,
+        "median_s": 0.6000000000000005,
+        "mean_s": 0.6553143829787232
+      }
+    },
+    {
+      "name": "Low: 0.95 / 10 frames",
+      "config": {
+        "alarm_on": "falling",
+        "ema_alpha": 0.65,
+        "enter_fall_prob": 0.95,
+        "confirm_frames": 10
+      },
+      "recall": 0.7606837606837606,
+      "precision": 0.8557692307692307,
+      "f1": 0.8054298642533936,
+      "own_caught": 18,
+      "own_falls": 27,
+      "own_fa": 11,
+      "own_min": 7.917141330787321,
+      "own_fa_per_min": 1.3893903797352198,
+      "pub_caught": 71,
+      "pub_falls": 90,
+      "pub_alarmed": 4,
+      "pub_normal": 60,
+      "delay_own": {
+        "n": 18,
+        "median_s": -0.2556964912280737,
+        "mean_s": -0.4430427916032941
+      },
+      "delay_le2i": {
+        "n": 47,
+        "median_s": 0.7999999999999998,
+        "mean_s": 0.8538239148936171
+      }
+    }
+  ]
+}

@@ -5,3 +5,5 @@ opencv-contrib-python==5.1.0.95
 mediapipe==1.2.3
 numpy==2.5.5
 flask==3.0.3
+# Runtime for the default ML fall detector (models/fall_tcn_hn.onnx); version from the same Python 3.14.
+onnxruntime==1.29.0

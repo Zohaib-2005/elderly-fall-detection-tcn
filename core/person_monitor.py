@@ -12,10 +12,13 @@ shows a hip_drop and is detected as a fall (live run 2026-11-27).
 """
 
 from dataclasses import dataclass
+from pathlib import Path
 
 from core.landmark_quality import assess_pose, landmark_state
 from core.features import RealtimeFeatureCalculator
 from core.fall_detector import FallDetector, FallState
+from core.ml_fall_detector import DEFAULT_ONNX_PATH, ML_TUNED_PRESETS, MLFallDetector
+from core.ml_features import extract_ml_frame_features
 from core.person_tracker import (
     PersonTracker, skeleton_box, suppress_duplicates,
 )
@@ -47,20 +50,40 @@ GAP_RESET_S = 0.25
 
 
 class _Person:
-    __slots__ = ("calculator", "detector", "last_state", "last_seen")
+    __slots__ = ("calculator", "detector", "last_state", "last_seen", "prev_hip_y")
 
-    def __init__(self, sensitivity):
+    def __init__(self, sensitivity, detector_type="ml", model_path=DEFAULT_ONNX_PATH,
+                 detector_factory=None):
         self.calculator = RealtimeFeatureCalculator()
-        self.detector = FallDetector()
-        self.detector.tune_sensitivity(sensitivity)
+        if detector_factory is not None:
+            self.detector = detector_factory(sensitivity)
+        elif detector_type == "rule":
+            self.detector = FallDetector()
+            self.detector.tune_sensitivity(sensitivity)
+        elif detector_type == "ml":
+            self.detector = MLFallDetector(model_path=model_path, sensitivity=sensitivity,
+                                           **ML_TUNED_PRESETS[sensitivity])
+        else:
+            raise ValueError(f"Unknown detector_type: {detector_type!r}")
         self.last_state = FallState.NORMAL
         self.last_seen = None
+        self.prev_hip_y = None
 
 
 class PersonMonitor:
-    def __init__(self, tracker=None, sensitivity: str = "medium"):
+    def __init__(self, tracker=None, sensitivity: str = "medium",
+                 detector_type: str = "ml", model_path: Path | str = DEFAULT_ONNX_PATH,
+                 detector_factory=None):
         self.tracker = tracker or PersonTracker()
         self.sensitivity = sensitivity
+        self.model_path = Path(model_path)
+        if detector_type == "ml" and detector_factory is None and not self.model_path.exists():
+            # Keep the camera loop usable before a model has been trained/exported.
+            print(f"[PersonMonitor] {self.model_path} not found; using the rule-based detector. "
+                  "Run scripts/train_models.py to create it.")
+            detector_type = "rule"
+        self.detector_type = detector_type
+        self.detector_factory = detector_factory
         self._people = {}
 
     @property
@@ -106,10 +129,20 @@ class PersonMonitor:
                 continue
             person = self._people.get(tid)
             if person is None:
-                person = self._people[tid] = _Person(self.sensitivity)
+                person = self._people[tid] = _Person(
+                    self.sensitivity,
+                    detector_type=self.detector_type,
+                    model_path=self.model_path,
+                    detector_factory=self.detector_factory,
+                )
 
-            if person.last_seen is not None and now_s - person.last_seen > GAP_RESET_S:
-                person.calculator.reset_velocity()
+            dt = None
+            if person.last_seen is not None:
+                dt = now_s - person.last_seen
+                if dt > GAP_RESET_S:
+                    person.calculator.reset_velocity()
+                    person.prev_hip_y = None
+                    dt = None
             person.last_seen = now_s
 
             states = [landmark_state(p) for p in landmarks]
@@ -117,7 +150,13 @@ class PersonMonitor:
             features = person.calculator.calculate_features(
                 landmarks, states, capture_ms, width, height
             )
-            _, confidence, reason = person.detector.process_frame(
+            ml_vec, cur_hip = extract_ml_frame_features(
+                landmarks, states, features, width, height,
+                prev_hip_y=person.prev_hip_y, dt=dt,
+            )
+            person.prev_hip_y = cur_hip
+
+            det_kwargs = dict(
                 body_angle=features["body_angle"],
                 vertical_velocity=features["vertical_velocity"],
                 body_aspect_ratio=features["body_aspect_ratio"],
@@ -126,6 +165,9 @@ class PersonMonitor:
                 hip_drop=features["hip_drop"],
                 hips_above_feet=features["hips_above_feet"],
             )
+            if isinstance(person.detector, MLFallDetector):
+                det_kwargs["ml_vec"] = ml_vec
+            _, confidence, reason = person.detector.process_frame(**det_kwargs)
             # Use the detector's internal state: on a low-quality frame process_frame
             # reports NORMAL while the fall is still in progress (would re-fire alerts).
             state = person.detector.current_state

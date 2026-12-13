@@ -1,0 +1,440 @@
+{
+  "device": "cuda",
+  "folds": [
+    [
+      "own_adl_bend_1",
+      "own_adl_sit_2",
+      "own_fall_right_1"
+    ],
+    [
+      "own_adl_close_1",
+      "own_adl_walk_1",
+      "own_fall_slide_chair_1"
+    ],
+    [
+      "own_adl_kneel_1",
+      "own_fall_backward_1"
+    ],
+    [
+      "own_adl_lie_1",
+      "own_fall_forward_1",
+      "own_fall_slide_chair_2"
+    ],
+    [
+      "own_adl_sit_1",
+      "own_fall_left_1"
+    ]
+  ],
+  "fold_rows": {
+    "TCN": [
+      {
+        "fold": 0,
+        "epoch": 25,
+        "macro_f1": 0.6968187647151544,
+        "fall_f1": 0.7401069518716578,
+        "fall_window_recall": 0.8606965174129353,
+        "falls": 23,
+        "caught": 23,
+        "recall": 1.0,
+        "false_alarms": 23,
+        "normal_minutes": 4.273053827968316,
+        "fa_per_min": 5.3825673455032685
+      },
+      {
+        "fold": 1,
+        "epoch": 24,
+        "macro_f1": 0.7505742715880886,
+        "fall_f1": 0.8070588235294117,
+        "fall_window_recall": 0.8345498783454988,
+        "falls": 24,
+        "caught": 24,
+        "recall": 1.0,
+        "false_alarms": 24,
+        "normal_minutes": 3.8266425600924805,
+        "fa_per_min": 6.271816513591481
+      },
+      {
+        "fold": 2,
+        "epoch": 8,
+        "macro_f1": 0.7322509628543576,
+        "fall_f1": 0.8106591865357644,
+        "fall_window_recall": 0.7853260869565217,
+        "falls": 23,
+        "caught": 23,
+        "recall": 1.0,
+        "false_alarms": 5,
+        "normal_minutes": 3.169574771965496,
+        "fa_per_min": 1.5774986740254222
+      },
+      {
+        "fold": 3,
+        "epoch": 5,
+        "macro_f1": 0.6951480565840873,
+        "fall_f1": 0.7433264887063655,
+        "fall_window_recall": 0.8044444444444444,
+        "falls": 24,
+        "caught": 23,
+        "recall": 0.9583333333333334,
+        "false_alarms": 15,
+        "normal_minutes": 3.810108581959379,
+        "fa_per_min": 3.9368956756308844
+      },
+      {
+        "fold": 4,
+        "epoch": 14,
+        "macro_f1": 0.7088124193511666,
+        "fall_f1": 0.7879490150637312,
+        "fall_window_recall": 0.8252427184466019,
+        "falls": 23,
+        "caught": 23,
+        "recall": 1.0,
+        "false_alarms": 18,
+        "normal_minutes": 2.750901422134983,
+        "fa_per_min": 6.543309714831637
+      }
+    ],
+    "GRU": [
+      {
+        "fold": 0,
+        "epoch": 19,
+        "macro_f1": 0.7069154599316669,
+        "fall_f1": 0.7414529914529915,
+        "fall_window_recall": 0.8631840796019901,
+        "falls": 23,
+        "caught": 22,
+        "recall": 0.9565217391304348,
+        "false_alarms": 20,
+        "normal_minutes": 4.273053827968316,
+        "fa_per_min": 4.680493343915885
+      },
+      {
+        "fold": 1,
+        "epoch": 13,
+        "macro_f1": 0.7172771401082715,
+        "fall_f1": 0.822360248447205,
+        "fall_window_recall": 0.805352798053528,
+        "falls": 24,
+        "caught": 23,
+        "recall": 0.9583333333333334,
+        "false_alarms": 16,
+        "normal_minutes": 3.8266425600924805,
+        "fa_per_min": 4.181211009060987
+      },
+      {
+        "fold": 2,
+        "epoch": 13,
+        "macro_f1": 0.7350148084853275,
+        "fall_f1": 0.811443433029909,
+        "fall_window_recall": 0.8478260869565217,
+        "falls": 23,
+        "caught": 23,
+        "recall": 1.0,
+        "false_alarms": 13,
+        "normal_minutes": 3.169574771965496,
+        "fa_per_min": 4.101496552466098
+      },
+      {
+        "fold": 3,
+        "epoch": 21,
+        "macro_f1": 0.6694100057156339,
+        "fall_f1": 0.692156862745098,
+        "fall_window_recall": 0.7844444444444445,
+        "falls": 24,
+        "caught": 24,
+        "recall": 1.0,
+        "false_alarms": 17,
+        "normal_minutes": 3.810108581959379,
+        "fa_per_min": 4.461815099048335
+      },
+      {
+        "fold": 4,
+        "epoch": 4,
+        "macro_f1": 0.7464117361572161,
+        "fall_f1": 0.8228155339805825,
+        "fall_window_recall": 0.8228155339805825,
+        "falls": 23,
+        "caught": 23,
+        "recall": 1.0,
+        "false_alarms": 12,
+        "normal_minutes": 2.750901422134983,
+        "fa_per_min": 4.362206476554425
+      }
+    ]
+  },
+  "own_oof": {
+    "TCN": {
+      "own_adl_bend_1": {
+        "label": "adl",
+        "minutes": 1.3778812619426752,
+        "alarms": 11
+      },
+      "own_adl_sit_2": {
+        "label": "adl",
+        "minutes": 0.9125445993589743,
+        "alarms": 3
+      },
+      "own_fall_right_1": {
+        "label": "fall",
+        "minutes": 0.9226694520412209,
+        "alarms": 9,
+        "falls": 5,
+        "caught": 5,
+        "extra": 4
+      },
+      "own_adl_close_1": {
+        "label": "adl",
+        "minutes": 0.9138750150060024,
+        "alarms": 6
+      },
+      "own_adl_walk_1": {
+        "label": "adl",
+        "minutes": 0.9301395784198114,
+        "alarms": 8
+      },
+      "own_fall_slide_chair_1": {
+        "label": "fall",
+        "minutes": 1.2781412060085837,
+        "alarms": 9,
+        "falls": 6,
+        "caught": 6,
+        "extra": 3
+      },
+      "own_adl_kneel_1": {
+        "label": "adl",
+        "minutes": 1.186946805298829,
+        "alarms": 1
+      },
+      "own_fall_backward_1": {
+        "label": "fall",
+        "minutes": 0.9130807180513847,
+        "alarms": 10,
+        "falls": 5,
+        "caught": 5,
+        "extra": 5
+      },
+      "own_adl_lie_1": {
+        "label": "adl",
+        "minutes": 1.827480615292712,
+        "alarms": 7
+      },
+      "own_fall_forward_1": {
+        "label": "fall",
+        "minutes": 0.7597349474528681,
+        "alarms": 7,
+        "falls": 4,
+        "caught": 3,
+        "extra": 4
+      },
+      "own_fall_slide_chair_2": {
+        "label": "fall",
+        "minutes": 0.910407342369478,
+        "alarms": 8,
+        "falls": 2,
+        "caught": 2,
+        "extra": 6
+      },
+      "own_adl_sit_1": {
+        "label": "adl",
+        "minutes": 0.7682734554683163,
+        "alarms": 9
+      },
+      "own_fall_left_1": {
+        "label": "fall",
+        "minutes": 0.8336073241959064,
+        "alarms": 9,
+        "falls": 5,
+        "caught": 5,
+        "extra": 4
+      }
+    },
+    "GRU": {
+      "own_adl_bend_1": {
+        "label": "adl",
+        "minutes": 1.3778812619426752,
+        "alarms": 8
+      },
+      "own_adl_sit_2": {
+        "label": "adl",
+        "minutes": 0.9125445993589743,
+        "alarms": 3
+      },
+      "own_fall_right_1": {
+        "label": "fall",
+        "minutes": 0.9226694520412209,
+        "alarms": 8,
+        "falls": 5,
+        "caught": 4,
+        "extra": 4
+      },
+      "own_adl_close_1": {
+        "label": "adl",
+        "minutes": 0.9138750150060024,
+        "alarms": 7
+      },
+      "own_adl_walk_1": {
+        "label": "adl",
+        "minutes": 0.9301395784198114,
+        "alarms": 3
+      },
+      "own_fall_slide_chair_1": {
+        "label": "fall",
+        "minutes": 1.2781412060085837,
+        "alarms": 8,
+        "falls": 6,
+        "caught": 6,
+        "extra": 2
+      },
+      "own_adl_kneel_1": {
+        "label": "adl",
+        "minutes": 1.186946805298829,
+        "alarms": 3
+      },
+      "own_fall_backward_1": {
+        "label": "fall",
+        "minutes": 0.9130807180513847,
+        "alarms": 11,
+        "falls": 5,
+        "caught": 5,
+        "extra": 6
+      },
+      "own_adl_lie_1": {
+        "label": "adl",
+        "minutes": 1.827480615292712,
+        "alarms": 11
+      },
+      "own_fall_forward_1": {
+        "label": "fall",
+        "minutes": 0.7597349474528681,
+        "alarms": 6,
+        "falls": 4,
+        "caught": 4,
+        "extra": 2
+      },
+      "own_fall_slide_chair_2": {
+        "label": "fall",
+        "minutes": 0.910407342369478,
+        "alarms": 4,
+        "falls": 2,
+        "caught": 2,
+        "extra": 2
+      },
+      "own_adl_sit_1": {
+        "label": "adl",
+        "minutes": 0.7682734554683163,
+        "alarms": 4
+      },
+      "own_fall_left_1": {
+        "label": "fall",
+        "minutes": 0.8336073241959064,
+        "alarms": 8,
+        "falls": 5,
+        "caught": 5,
+        "extra": 3
+      }
+    }
+  },
+  "summary": {
+    "TCN": {
+      "params": 34843,
+      "latency_ms": 0.1335009999365866,
+      "macro_f1": 0.716720895018571,
+      "fall_f1": 0.7778200931413861,
+      "recall": 0.9914529914529915,
+      "fa_per_min": 4.767171039963351,
+      "own_oof": {
+        "falls": 27,
+        "caught": 26,
+        "recall": 0.9629629629629629,
+        "false_alarms": 45,
+        "normal_minutes": 7.917141330787321,
+        "fa_per_min": 5.683869735280445
+      },
+      "pub_val_recall_mean": 1.0,
+      "pub_val_fa_per_min_mean": 4.035048498508856
+    },
+    "GRU": {
+      "params": 29695,
+      "latency_ms": 0.1734859999942273,
+      "macro_f1": 0.7150058300796232,
+      "fall_f1": 0.7780458139311573,
+      "recall": 0.9829059829059829,
+      "fa_per_min": 4.374580483731075,
+      "own_oof": {
+        "falls": 27,
+        "caught": 26,
+        "recall": 0.9629629629629629,
+        "false_alarms": 39,
+        "normal_minutes": 7.917141330787321,
+        "fa_per_min": 4.926020437243052
+      },
+      "pub_val_recall_mean": 0.9888888888888889,
+      "pub_val_fa_per_min_mean": 3.9341722860461354
+    }
+  },
+  "finals": {
+    "TCN": {
+      "arch": "TCN",
+      "params": 34843,
+      "window_size": 32,
+      "num_features": 46,
+      "sample_rate_hz": 20.0,
+      "classes": [
+        "NORMAL",
+        "FALLING",
+        "FALLEN"
+      ],
+      "final_best_epoch": 20,
+      "final_public_val_window_metrics": {
+        "acc": 0.8965024982155603,
+        "NORMAL_prec": 0.9474187380497132,
+        "NORMAL_rec": 0.9438095238095238,
+        "NORMAL_f1": 0.9456106870229007,
+        "FALLING_prec": 0.41509433962264153,
+        "FALLING_rec": 0.5641025641025641,
+        "FALLING_f1": 0.4782608695652174,
+        "FALLEN_prec": 0.8875502008032129,
+        "FALLEN_rec": 0.8095238095238095,
+        "FALLEN_f1": 0.8467432950191571,
+        "macro_f1": 0.7568716172024251,
+        "fall_recall": 0.8433048433048433,
+        "fall_fpr": 0.05619047619047619,
+        "fall_f1": 0.8385269121813032,
+        "score": 0.7739498332762536
+      },
+      "onnx_max_diff": 2.384185791015625e-06,
+      "trained_on": "public-train + all 13 own originals; checkpoint chosen on public-val"
+    },
+    "GRU": {
+      "arch": "GRU",
+      "params": 29695,
+      "window_size": 32,
+      "num_features": 46,
+      "sample_rate_hz": 20.0,
+      "classes": [
+        "NORMAL",
+        "FALLING",
+        "FALLEN"
+      ],
+      "final_best_epoch": 9,
+      "final_public_val_window_metrics": {
+        "acc": 0.9022127052105638,
+        "NORMAL_prec": 0.9489603024574669,
+        "NORMAL_rec": 0.9561904761904761,
+        "NORMAL_f1": 0.9525616698292221,
+        "FALLING_prec": 0.47191011235955055,
+        "FALLING_rec": 0.5384615384615384,
+        "FALLING_f1": 0.5029940119760479,
+        "FALLEN_prec": 0.8582677165354331,
+        "FALLEN_rec": 0.7985347985347986,
+        "FALLEN_f1": 0.8273244781783681,
+        "macro_f1": 0.7609600533278793,
+        "fall_recall": 0.8461538461538461,
+        "fall_fpr": 0.04380952380952381,
+        "fall_f1": 0.8559077809798271,
+        "score": 0.7883531974379226
+      },
+      "onnx_max_diff": 7.152557373046875e-07,
+      "trained_on": "public-train + all 13 own originals; checkpoint chosen on public-val"
+    }
+  }
+}

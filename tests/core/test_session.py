@@ -283,7 +283,7 @@ def test_cli_main_uses_dashboard_settings():
          main_mod.run_session) = saved
     assert made[0].kwargs == {"camera_index": 1, "camera_type": "pi", "sensitivity": "high",
                               "location": "Ward 3",
-                              "recipients": ["+923001234567"]}, made[0].kwargs
+                              "recipients": ["+923001234567"], "detector_type": "ml"}, made[0].kwargs
 
 
 def test_pi_camera_without_picamera2_gives_clear_error():

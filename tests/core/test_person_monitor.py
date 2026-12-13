@@ -63,7 +63,7 @@ def fall_frames(cx_fall, cx_stand=None, both=False):
 
 
 def test_independent_people_get_own_detectors():
-    m = PersonMonitor()
+    m = PersonMonitor(detector_type="rule")
     r = m.update([skeleton(.25, 0), skeleton(.75, 0)], 0.0, 640, 480)
     assert [p.track_id for p in r] == [1, 2] and m.active_count == 2
     assert m._people[1].detector is not m._people[2].detector
@@ -71,14 +71,14 @@ def test_independent_people_get_own_detectors():
 
 
 def test_standing_people_stay_normal():
-    m = PersonMonitor()
+    m = PersonMonitor(detector_type="rule")
     hist = run(m, [[skeleton(.25, 0), skeleton(.75, 0)]] * 60)
     assert all(r.state == FallState.NORMAL for rs in hist.values() for r in rs)
     assert m.people_down() == []
 
 
 def test_one_falls_other_stands():
-    m = PersonMonitor()
+    m = PersonMonitor(detector_type="rule")
     hist = run(m, fall_frames(.25, .75))
     assert m.people_down() == [1], [r.state for r in hist[1]][-5:]
     assert any(r.entered_falling for r in hist[1])
@@ -88,7 +88,7 @@ def test_one_falls_other_stands():
 
 
 def test_two_people_fall_together():
-    m = PersonMonitor()
+    m = PersonMonitor(detector_type="rule")
     hist = run(m, fall_frames(.25, .75, both=True))
     assert m.people_down() == [1, 2]
     assert any(r.entered_falling for r in hist[1]) and any(r.entered_falling for r in hist[2])
@@ -104,7 +104,7 @@ def test_lost_fallen_person_still_counted_down():
 
 
 def test_lost_standing_person_dropped_after_3s():
-    m = PersonMonitor()
+    m = PersonMonitor(detector_type="rule")
     run(m, [[skeleton(.25, 0), skeleton(.75, 0)]] * 5)
     run(m, [[skeleton(.75, 0)]] * 65, start_frame=5)  # P1 gone 3.25 s
     assert 1 not in m._people and m.active_count == 1
@@ -112,7 +112,7 @@ def test_lost_standing_person_dropped_after_3s():
 
 def test_gap_resets_velocity():
     """Review I1: hidden 0.5 s then seen lower must not look like a one-frame drop."""
-    m = PersonMonitor()
+    m = PersonMonitor(detector_type="rule")
     run(m, [[skeleton(.5, 0)]] * 20)
     run(m, [[]] * 10, start_frame=20)  # 0.5 s not detected
     r = m.update([skeleton(.5, .6)], 30 * 1000.0 / FPS, 640, 480)[0]
@@ -121,7 +121,7 @@ def test_gap_resets_velocity():
 
 def test_fall_with_detection_gap_detected():
     """Live run 2026-11-27: person lost 1.5 s mid-fall, back lying; same ID, FALLING fires."""
-    m = PersonMonitor()
+    m = PersonMonitor(detector_type="rule")
     run(m, [[skeleton(.5, 0)]] * 20)                         # standing 1 s
     run(m, [[]] * 30, start_frame=20)                         # not detected 1.5 s
     hist = run(m, [[skeleton(.5, 1)]] * 10, start_frame=50)  # back, lying, 0.5 s
@@ -131,7 +131,7 @@ def test_fall_with_detection_gap_detected():
 
 def test_duplicate_skeleton_gives_one_person():
     """Live run: a second skeleton on the same body must not become a second person."""
-    m = PersonMonitor()
+    m = PersonMonitor(detector_type="rule")
     dup = skeleton(.51, 0.1)                     # second skeleton on the same body
     for p in dup:
         p.visibility = 0.6
@@ -142,7 +142,7 @@ def test_duplicate_skeleton_gives_one_person():
 
 def test_low_quality_frame_does_not_refire_fall():
     """Review I2: one bad frame while FALLING must not create a second fall event."""
-    m = PersonMonitor()
+    m = PersonMonitor(detector_type="rule")
     frames = fall_frames(.5)
     hist = run(m, frames[:30])  # FALLING starts at frame 27
     assert any(r.entered_falling for r in hist[1])
@@ -166,13 +166,13 @@ def test_bending_over_with_legs_under_is_not_fallen():
     bent = lambda: [MockLandmark(.5 + dx, y) for dx, y in
                     (BENT.get(i, (0, .55)) for i in range(33))]
     frames = [[skeleton(.5, 0)]] * 20 + [[bent()] for _ in range(60)]
-    hist = run(PersonMonitor(), frames)
+    hist = run(PersonMonitor(detector_type="rule"), frames)
     assert hist[1][-1].features["body_angle"] >= .42, hist[1][-1].features
     assert all(r.state != FallState.FALLEN for r in hist[1]), [r.reason for r in hist[1]]
 
 
 def test_standing_true_when_upright_with_legs_under():
-    r = PersonMonitor().update([skeleton(.5, 0)], 0.0, 640, 480)
+    r = PersonMonitor(detector_type="rule").update([skeleton(.5, 0)], 0.0, 640, 480)
     assert r[0].standing is True, r[0].features
 
 
@@ -180,23 +180,23 @@ def test_standing_false_without_legs():
     pose = skeleton(.5, 0)
     for i in (25, 26, 27, 28):  # knees and ankles not visible
         pose[i].visibility = pose[i].presence = 0.05
-    r = PersonMonitor().update([pose], 0.0, 640, 480)
+    r = PersonMonitor(detector_type="rule").update([pose], 0.0, 640, 480)
     assert r[0].standing is False, r[0].features
 
 
 def test_standing_false_when_lying():
-    r = PersonMonitor().update([skeleton(.5, 1)], 0.0, 640, 480)
+    r = PersonMonitor(detector_type="rule").update([skeleton(.5, 1)], 0.0, 640, 480)
     assert r[0].standing is False, r[0].features
 
 
 def test_sensitivity_applied_to_new_detectors():
-    m = PersonMonitor(sensitivity="high")
+    m = PersonMonitor(sensitivity="high", detector_type="rule")
     m.update([skeleton(.5, 0)], 0.0, 640, 480)
     assert m._people[1].detector.exit_angle_threshold == 0.24
 
 
 def test_states_includes_hidden_down_person():
-    m = PersonMonitor()
+    m = PersonMonitor(detector_type="rule")
     run(m, fall_frames(.5)[:30])  # FALLING from frame 27
     assert m.states()[1] in (FallState.FALLING, FallState.FALLEN)
     m.update([], 30 * 1000.0 / FPS, 640, 480)  # not detected this frame
@@ -204,18 +204,28 @@ def test_states_includes_hidden_down_person():
 
 
 def test_results_carry_shown_numbers():
-    m = PersonMonitor()
+    m = PersonMonitor(detector_type="rule")
     r = m.update([skeleton(.25, 0), skeleton(.75, 0)], 0.0, 640, 480)
     assert [p.label for p in r] == [1, 2]
     assert m.labels() == {1: 1, 2: 2} and m.down_labels() == []
 
 
 def test_down_labels_are_shown_numbers():
-    m = PersonMonitor()
+    m = PersonMonitor(detector_type="rule")
     m.update([skeleton(.5, 0)], 0.0, 640, 480)
     m.update([], 4000.0, 640, 480)  # id 1 dropped after > 3 s
     run(m, fall_frames(.5)[:30], start_frame=81)  # same place again -> id 2, falls
     assert m.people_down() == [2] and m.down_labels() == [1]
+
+
+def test_default_detector_is_hard_negative_tcn():
+    from core.ml_fall_detector import DEFAULT_ONNX_PATH, MLFallDetector
+    from core.person_monitor import _Person
+    m = PersonMonitor()
+    assert m.detector_type == ("ml" if DEFAULT_ONNX_PATH.exists() else "rule")
+    if DEFAULT_ONNX_PATH.exists():
+        p = _Person(m.sensitivity, detector_type=m.detector_type, model_path=m.model_path)
+        assert isinstance(p.detector, MLFallDetector) and p.detector.enter_fall_prob == 0.92
 
 
 def main():

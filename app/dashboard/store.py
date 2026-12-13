@@ -15,13 +15,15 @@ from core.config import CAMERA_INDEX, CAMERA_NAME
 from core.alerts import display_status
 
 SENSITIVITIES = ("low", "medium", "high")
+# "ml": hard-negative TCN (models/fall_tcn_hn.onnx, tuned preset); "rule": the original rule-based detector.
+DETECTORS = ("ml", "rule")
 PHONE_RE = re.compile(r"^\+[0-9]{8,15}$")  # ASCII digits only (\d accepts Urdu digits)
 PK_PHONE_RE = re.compile(r"^\+92[0-9]{10}$")  # textbee queues a short number without error
 # An alert may be logged just before its clip starts (same frame, different clocks).
 LINK_EARLY_S = 1.0
 
 # alert_to is filled from ALERT_TO when settings are loaded (load_env() may run after import).
-DEFAULTS = {"sensitivity": "medium", "room_name": CAMERA_NAME, "alert_to": [],
+DEFAULTS = {"sensitivity": "medium", "detector": "ml", "room_name": CAMERA_NAME, "alert_to": [],
             "camera_index": CAMERA_INDEX,
             # chosen on the Live page next to Start; first run: Pi camera if picamera2 is installed
             "camera_type": "pi" if pi_camera_available() else "usb"}
@@ -46,6 +48,8 @@ def load_settings(path) -> dict:
         settings.update({k: v for k, v in saved.items() if k in DEFAULTS})
     if settings["camera_type"] not in CAMERA_TYPES:
         settings["camera_type"] = DEFAULTS["camera_type"]
+    if settings["detector"] not in DETECTORS:
+        settings["detector"] = DEFAULTS["detector"]
     return settings
 
 
@@ -55,6 +59,9 @@ def validate_settings(form: dict) -> tuple[dict, list[str]]:
     sensitivity = str(form.get("sensitivity", "")).strip()
     if sensitivity not in SENSITIVITIES:
         errors.append("Sensitivity must be low, medium or high.")
+    detector = str(form.get("detector", DEFAULTS["detector"])).strip()
+    if detector not in DETECTORS:
+        errors.append("Detector must be ml or rule.")
     room = str(form.get("room_name", "")).strip()
     if not 1 <= len(room) <= 40:
         errors.append("Room name must be 1 to 40 characters.")
@@ -71,7 +78,7 @@ def validate_settings(form: dict) -> tuple[dict, list[str]]:
     camera_ok = re.fullmatch(r"[0-9]", camera) is not None  # one ASCII digit: 0-9
     if not camera_ok:
         errors.append("Camera index must be a whole number from 0 to 9.")
-    settings = {"sensitivity": sensitivity, "room_name": room, "alert_to": phones,
+    settings = {"sensitivity": sensitivity, "detector": detector, "room_name": room, "alert_to": phones,
                 "camera_index": int(camera) if camera_ok else camera}
     return settings, errors
 

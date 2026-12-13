@@ -14,6 +14,12 @@
       {% for s in sensitivities %}<option value="{{ s }}"{% if form.sensitivity == s %} selected{% endif %}>{{ s }}</option>{% endfor %}
     </select>
 
+    <label for="detector">Fall detector</label>
+    <select id="detector" name="detector">
+      {% for d in detectors %}<option value="{{ d }}"{% if form.detector == d %} selected{% endif %}>{{ "ML model (hard-negative TCN)" if d == "ml" else "Rule-based (fallback)" }}</option>{% endfor %}
+    </select>
+    <p class="hint">The ML model is the default. Rule-based is the original detector, kept as a fallback.</p>
+
     <label for="room_name">Room name</label>
     <input id="room_name" name="room_name" maxlength="40" value="{{ form.room_name }}">
 

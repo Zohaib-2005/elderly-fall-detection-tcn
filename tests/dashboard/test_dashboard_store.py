@@ -42,7 +42,7 @@ def test_defaults_when_missing():
     os.environ["ALERT_TO"] = "+923001111111, +923002222222"
     with tempfile.TemporaryDirectory() as d:
         s = load_settings(Path(d) / "settings.json")
-    assert s == {"sensitivity": "medium", "room_name": CAMERA_NAME,
+    assert s == {"sensitivity": "medium", "detector": "ml", "room_name": CAMERA_NAME,
                  "alert_to": ["+923001111111", "+923002222222"],
                  "camera_index": CAMERA_INDEX, "camera_type": DEFAULTS["camera_type"]}, s
     assert DEFAULTS["camera_type"] in ("pi", "usb")
@@ -56,7 +56,7 @@ def test_saved_settings_roundtrip():
         assert errors == [], errors
         save_settings(path, settings)
         assert load_settings(path) == dict(settings, camera_type=DEFAULTS["camera_type"])
-        assert settings == {"sensitivity": "high", "room_name": "Ward 3",
+        assert settings == {"sensitivity": "high", "detector": "ml", "room_name": "Ward 3",
                             "alert_to": ["+923001234567"], "camera_index": 2}
 
 
@@ -207,6 +207,16 @@ def test_history_uses_label_else_track_id():
     assert [r["track_ids"] for r in rows] == [[5], [2]], rows
 
 
+def test_detector_setting_defaults_to_ml_and_accepts_rule():
+    settings, errors = validate_settings(form(detector="rule"))
+    assert not errors and settings["detector"] == "rule", (settings, errors)
+    settings, errors = validate_settings(form(detector="gru"))
+    assert any("Detector" in e for e in errors), errors
+    settings, errors = validate_settings(form())  # older form without the field
+    assert not errors and settings["detector"] == "ml"
+    assert DEFAULTS["detector"] == "ml"
+
+
 def main():
     tests = [test_defaults_when_missing, test_saved_settings_roundtrip, test_bad_phone_rejected,
              test_non_ascii_digits_rejected, test_pakistan_phone_needs_10_digits_after_92,
@@ -214,7 +224,8 @@ def main():
              test_history_links_alert_to_clip, test_history_alert_just_before_clip_links,
              test_history_clip_without_alert_no_sms, test_history_old_run_without_clips,
              test_history_missing_root, test_results_numbers, test_history_shows_display_status,
-             test_history_uses_label_else_track_id]
+             test_history_uses_label_else_track_id,
+             test_detector_setting_defaults_to_ml_and_accepts_rule]
     for t in tests:
         t()
         print(f"PASS {t.__name__}")

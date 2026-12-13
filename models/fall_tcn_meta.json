@@ -1,0 +1,33 @@
+{
+  "arch": "TCN",
+  "params": 34843,
+  "window_size": 32,
+  "num_features": 46,
+  "sample_rate_hz": 20.0,
+  "classes": [
+    "NORMAL",
+    "FALLING",
+    "FALLEN"
+  ],
+  "final_best_epoch": 24,
+  "final_public_val_window_metrics": {
+    "acc": 0.9029264810849393,
+    "NORMAL_prec": 0.9539347408829175,
+    "NORMAL_rec": 0.9466666666666667,
+    "NORMAL_f1": 0.9502868068833652,
+    "FALLING_prec": 0.42452830188679247,
+    "FALLING_rec": 0.5769230769230769,
+    "FALLING_f1": 0.4891304347826087,
+    "FALLEN_prec": 0.8932806324110671,
+    "FALLEN_rec": 0.8278388278388278,
+    "FALLEN_f1": 0.8593155893536122,
+    "macro_f1": 0.7662442770065286,
+    "fall_recall": 0.8632478632478633,
+    "fall_fpr": 0.05333333333333334,
+    "fall_f1": 0.8535211267605634,
+    "score": 0.7868521927291775
+  },
+  "onnx_max_diff": 2.384185791015625e-06,
+  "trained_on": "public-train + all 13 own originals; checkpoint chosen on public-val",
+  "calibrated_config": {}
+}
