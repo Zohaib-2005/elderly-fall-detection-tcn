@@ -25,3 +25,6 @@ app/dashboard/settings.json
 
 # Local test recordings (personal video, large)
 *.avi
+
+# Scratch frames from evaluation/find_demo_candidates.py
+experiments/demo_candidates/
