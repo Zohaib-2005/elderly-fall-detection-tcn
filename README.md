@@ -75,27 +75,28 @@ sits clearly apart on body angle and hips-above-feet, which is why these feature
 
 ## Demo Results
 
-Frames rendered by the real pipeline and overlay (`evaluation/make_demo_frames.py`) from our own test recordings.
-
-### Fall in progress (FALLING)
-
-![FALLING state during a fall to the side](docs/images/demo_falling.jpg)
-
-The fall is detected mid-motion: the red skeleton and label mark FALLING, and the alarm starts.
+Frames taken directly from the dashboard's own saved event clips (`experiments/runs/*/clips/`) during a live test
+with a USB webcam on 14 December 2026.
 
 ### Person on the ground (FALLEN)
 
-![FALLEN state about two seconds later](docs/images/demo_fallen.jpg)
+![FALLEN: lying on the floor next to the stool](docs/images/demo_fallen_1.jpg)
 
-About 2 seconds later the person is still down: the orange skeleton and the banner show FALLEN with a timer.
+The person is lying on the floor: the orange skeleton and label mark FALLEN, and the SMS countdown has started
+("press I'm OK" cancels it).
 
-### No false alarm: standing and moving around
+### A second fall (FALLEN)
 
-| Standing | Leaning on a counter |
-|---|---|
-| ![NORMAL while standing](docs/images/demo_normal_standing.jpg) | ![NORMAL while bending](docs/images/demo_normal_bending.jpg) |
+![FALLEN: lying on the side](docs/images/demo_fallen_2.jpg)
 
-Everyday movement stays NORMAL (green).
+In these runs the detector went from NORMAL straight to FALLEN once the person was lying still on the floor (the
+sustained-FALLEN path), so no red FALLING frame was saved.
+
+### No false alarm: sitting (NORMAL)
+
+![NORMAL while sitting on a stool](docs/images/demo_normal_sitting.jpg)
+
+Sitting stays NORMAL (green).
 
 ---
 
