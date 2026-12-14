@@ -57,7 +57,10 @@ def main():
                                camera_type=settings["camera_type"],
                                sensitivity=settings["sensitivity"],
                                location=settings["room_name"], recipients=settings["alert_to"],
-                               detector_type=args.detector or settings["detector"])
+                               detector_type=args.detector or settings["detector"],
+                               person_check=settings["person_check"],
+                               person_detector=settings["person_detector"],
+                               long_lie_s=settings["long_lie_s"])
     print(f"Fall classifier: {args.detector or settings['detector']}")
 
     def on_frame(r):

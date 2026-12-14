@@ -39,7 +39,8 @@ class FakeSession:
     mode = "frames"
 
     def __init__(self, run_dir, camera_index=0, sensitivity="medium", location="Room 1",
-                 recipients=None, camera_type=None, detector_type="ml"):
+                 recipients=None, camera_type=None, detector_type="ml", person_check=False,
+                 person_detector=False, long_lie_s=0):
         self.run_dir = Path(run_dir)
         self.kwargs = dict(camera_index=camera_index, camera_type=camera_type,
                            sensitivity=sensitivity,

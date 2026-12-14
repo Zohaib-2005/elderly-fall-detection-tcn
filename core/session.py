@@ -69,12 +69,20 @@ class StepResult:
 class DetectionSession:
     def __init__(self, run_dir: Path, camera_index=CAMERA_INDEX, sensitivity="medium",
                  location=CAMERA_NAME, recipients=None, camera=None, landmarker=None,
-                 camera_type=None, detector_type="ml"):
+                 camera_type=None, detector_type="ml", person_check=False, person_detector=False,
+                 long_lie_s=0.0):
         self.run_dir = Path(run_dir)
         self.camera_index = camera_index
         self.camera_type = camera_type  # "pi", "usb" or None (auto), see camera.open_camera
         self.sensitivity = sensitivity
         self.detector_type = detector_type
+        # Extra safety checks for the ML detector (all off by default until validated on real footage):
+        # person_check = skeleton check, person_detector = EfficientDet-Lite0 person confirmation,
+        # long_lie_s = alarm if someone stays on the floor this long (0 = off).
+        self.person_check = person_check
+        self.person_detector = person_detector
+        self.long_lie_s = long_lie_s
+        self._person_gate = None
         self.location = location
         self.recipients = recipients
         self.camera = camera
@@ -92,7 +100,16 @@ class DetectionSession:
             return
         self._opened = True
         self.run_dir.mkdir(parents=True, exist_ok=True)
-        self.monitor = PersonMonitor(sensitivity=self.sensitivity, detector_type=self.detector_type)
+        ml_options = {}
+        if self.person_check or self.person_detector:
+            ml_options["person_gate"] = True
+        if self.long_lie_s:
+            ml_options["long_lie_s"] = float(self.long_lie_s)
+        if self.person_detector:
+            from core.person_validity import PersonDetectorGate
+            self._person_gate = PersonDetectorGate()
+        self.monitor = PersonMonitor(sensitivity=self.sensitivity, detector_type=self.detector_type,
+                                     ml_options=ml_options, person_detector=self._person_gate)
         if self.camera is None:
             self.camera = open_camera(self.camera_index, camera_type=self.camera_type)
         if self.landmarker is None:
@@ -125,6 +142,8 @@ class DetectionSession:
         self._previous_mp_ts = mp_ts
 
         mp_image = to_mp_image(frame)
+        if self._person_gate is not None:
+            self._person_gate.update(mp_image, width, height)
 
         result = self.landmarker.detect_for_video(mp_image, mp_ts)
         infer_end = time.perf_counter_ns()

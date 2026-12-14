@@ -20,6 +20,14 @@
     </select>
     <p class="hint">The ML model is the default. Rule-based is the original detector, kept as a fallback.</p>
 
+    <label><input type="checkbox" name="person_check"{% if form.person_check %} checked{% endif %}> Person check (ML): ignore skeletons without a visible torso or with impossible proportions</label>
+    <label><input type="checkbox" name="person_detector"{% if form.person_detector %} checked{% endif %}> Person detector (ML): confirm each skeleton with a person detector (stops hands/chairs; uses more CPU)</label>
+    <label for="long_lie_s">Long-lie alert (ML)</label>
+    <select id="long_lie_s" name="long_lie_s">
+      {% for c in long_lie_choices %}<option value="{{ c }}"{% if form.long_lie_s|string == c|string %} selected{% endif %}>{{ "Off" if c == 0 else c ~ " s on the floor" }}</option>{% endfor %}
+    </select>
+    <p class="hint">Experimental, off by default: alarm when someone stays lying on the floor this long, even without a detected fall.</p>
+
     <label for="room_name">Room name</label>
     <input id="room_name" name="room_name" maxlength="40" value="{{ form.room_name }}">
 

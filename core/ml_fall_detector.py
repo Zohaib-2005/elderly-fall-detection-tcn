@@ -120,6 +120,8 @@ class MLFallDetector:
         upright_angle: float = 0.32,
         upright_hips_above_feet: float = 0.65,
         recovery_frames: int = 3,
+        person_gate: bool = False,
+        long_lie_s: float = 0.0,
     ):
         if alarm_on not in ("falling", "fallen"):
             raise ValueError("alarm_on must be 'falling' or 'fallen'")
@@ -140,6 +142,13 @@ class MLFallDetector:
         self.upright_angle = upright_angle
         self.upright_hips_above_feet = upright_hips_above_feet
         self.recovery_frames = recovery_frames
+        # Person gate (off by default): a track may only START an alarm while its skeleton passes
+        # core.person_validity (torso + a leg visible, plausible limb lengths, persistent), and is not
+        # contradicted by the optional person detector (person_confirmed=False passed per frame).
+        self.person_gate = person_gate
+        # Long-lie alert (off when 0): enter FALLEN if a (valid) person stays horizontal and low for this
+        # many seconds, even without a detected falling motion (e.g. found on the floor).
+        self.long_lie_s = long_lie_s
         self.model_path = Path(model_path)
         self._infer_fn = infer_fn
         self.ema_alpha = ema_alpha
@@ -205,6 +214,11 @@ class MLFallDetector:
         self._ema_probs: Optional[np.ndarray] = None
         self._last_probs: np.ndarray = np.array([1.0, 0.0, 0.0], dtype=np.float32)
         self._upright_run = 0  # consecutive upright frames (recovery check)
+        self._eligible = True  # person gate result for the current frame
+        self._lying_since = None  # long-lie timer
+        if getattr(self, "person_gate", False):
+            from core.person_validity import SkeletonGate
+            self._skel = SkeletonGate()
 
     def _run_model(self, window: np.ndarray) -> np.ndarray:
         """Run (1, 32, 46) sequence through ONNX (or injected infer_fn) -> (3,) logits."""
@@ -238,6 +252,7 @@ class MLFallDetector:
         hip_drop: Optional[float] = None,
         hips_above_feet: Optional[float] = None,
         ml_vec: Optional[np.ndarray] = None,
+        person_confirmed: Optional[bool] = None,
     ) -> Tuple[FallState, float, str]:
         if timestamp is None:
             self._sim_clock += 1.0 / self.fps
@@ -276,6 +291,16 @@ class MLFallDetector:
             ml_vec = np.asarray(ml_vec, dtype=np.float32)
 
         self._buffer.append((now, ml_vec))
+        if self.person_gate:
+            self._eligible = self._skel.update(ml_vec) and person_confirmed is not False
+        if self.long_lie_s > 0:
+            legs_valid = float(ml_vec[45]) >= 0.5
+            horizontal = float(ml_vec[40]) >= 0.35 and (not legs_valid or float(ml_vec[44]) < 0.35)
+            if horizontal and self._eligible:
+                if self._lying_since is None or after_gap:
+                    self._lying_since = now
+            else:
+                self._lying_since = None
         if self.recovery_check:
             angle, haf, haf_valid = float(ml_vec[40]), float(ml_vec[44]), float(ml_vec[45]) >= 0.5
             upright = angle < self.upright_angle and (not haf_valid or haf >= self.upright_hips_above_feet)
@@ -360,8 +385,13 @@ class MLFallDetector:
 
         upright = self.recovery_check and self._upright_run >= self.recovery_frames
 
+        # === Long lie: on the floor for long_lie_s, with or without a detected fall ===
+        if (self.long_lie_s > 0 and self._lying_since is not None
+                and now - self._lying_since >= self.long_lie_s):
+            return self._enter_fallen(max(p_down, 0.5), f"ml_long_lie_{now - self._lying_since:.0f}s")
+
         # === Sustained FALLEN directly (never while the person is upright) ===
-        if fallen_for >= self.sustained_fallen_s and not upright:
+        if fallen_for >= self.sustained_fallen_s and not upright and self._eligible:
             return self._enter_fallen(p_down, f"ml_sustained_fallen|p_fallen={p_fallen:.2f}")
 
         # === FALLING: confirm FALLEN or clear ===
@@ -380,7 +410,7 @@ class MLFallDetector:
             return FallState.FALLING, max(self.event_confidence, p_down), f"ml_active_fall|p_down={p_down:.2f}"
 
         # === NORMAL: look for FALLING or high-confidence down sequence ===
-        if p_down >= self.enter_fall_prob:
+        if p_down >= self.enter_fall_prob and self._eligible:
             self.fall_candidate_frames += 1
             if self.fall_candidate_frames >= self.confirm_frames:
                 self._state = FallState.FALLING

@@ -167,6 +167,38 @@ def test_ml_detector_recovery_check_cancels_quick_bend():
     assert states[-1] == FallState.FALLEN and det.detection_count == 1
 
 
+def test_ml_detector_person_gate_blocks_fake_skeleton_and_long_lie_alerts():
+    falling = np.array([[-2.0, 3.0, 0.5]], dtype=np.float32)
+    normal = np.array([[3.5, -1.5, -2.0]], dtype=np.float32)
+    # A "skeleton" with no valid hips (e.g. fitted to a hand) cannot start an alarm, however confident.
+    det = MLFallDetector(infer_fn=lambda b: falling, ema_alpha=0.8, person_gate=True)
+    no_torso = np.zeros(ML_NUM_FEATURES, dtype=np.float32)
+    t = 0.0
+    for _ in range(30):
+        t += 0.05
+        st, _, _ = det.process_frame(timestamp=t, ml_vec=no_torso)
+        assert st == FallState.NORMAL
+    # A full torso passes the gate and the same output raises FALLING.
+    body = np.zeros(ML_NUM_FEATURES, dtype=np.float32)
+    for slot, (x, y) in {1: (-0.3, -1.0), 2: (0.3, -1.0), 7: (-0.15, 0.0), 8: (0.15, 0.0)}.items():
+        body[slot * 3:slot * 3 + 3] = (x, y, 1.0)
+    det = MLFallDetector(infer_fn=lambda b: falling, ema_alpha=0.8, person_gate=True)
+    states = []
+    for _ in range(30):
+        t += 0.05
+        states.append(det.process_frame(timestamp=t, ml_vec=body)[0])
+    assert FallState.FALLING in states
+    # Long lie: model says NORMAL, but the person stays horizontal on the floor -> FALLEN after long_lie_s.
+    lying = body.copy()
+    lying[40], lying[44], lying[45] = 0.5, 0.1, 1.0
+    det = MLFallDetector(infer_fn=lambda b: normal, long_lie_s=2.0)
+    states = []
+    for _ in range(60):
+        t += 0.05
+        states.append(det.process_frame(timestamp=t, ml_vec=lying)[0])
+    assert states[30] == FallState.NORMAL and states[-1] == FallState.FALLEN
+
+
 def test_ml_detector_sensitivity_presets_and_low_quality():
     det = MLFallDetector(infer_fn=lambda b: np.array([[3.0, -1.0, -1.0]], dtype=np.float32))
     det.tune_sensitivity("high")

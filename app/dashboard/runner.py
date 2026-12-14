@@ -69,7 +69,9 @@ class DetectorRunner:
             session = self.session_factory(
                 run_dir, camera_index=settings["camera_index"], camera_type=settings["camera_type"],
                 sensitivity=settings["sensitivity"], location=settings["room_name"],
-                recipients=settings["alert_to"], detector_type=settings["detector"])
+                recipients=settings["alert_to"], detector_type=settings["detector"],
+                person_check=settings["person_check"], person_detector=settings["person_detector"],
+                long_lie_s=settings["long_lie_s"])
             self._stop.clear()
             self._session = session
             self._result = self._jpeg = self._last_frame_at = None

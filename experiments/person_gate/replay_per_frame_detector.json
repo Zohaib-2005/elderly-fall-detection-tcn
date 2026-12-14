@@ -1,0 +1,120 @@
+{
+  "rows": [
+    {
+      "video": "own_adl_bend_1.mp4",
+      "seconds": 82.7,
+      "baseline": "0 alarms",
+      "skeleton": "0 alarms",
+      "skeleton+det": "0 alarms"
+    },
+    {
+      "video": "own_adl_close_1.mp4",
+      "seconds": 54.9,
+      "baseline": "0 alarms",
+      "skeleton": "0 alarms",
+      "skeleton+det": "0 alarms"
+    },
+    {
+      "video": "own_adl_kneel_1.mp4",
+      "seconds": 71.2,
+      "baseline": "0 alarms",
+      "skeleton": "0 alarms",
+      "skeleton+det": "0 alarms"
+    },
+    {
+      "video": "own_adl_lie_1.mp4",
+      "seconds": 110.2,
+      "baseline": "0 alarms",
+      "skeleton": "0 alarms",
+      "skeleton+det": "0 alarms"
+    },
+    {
+      "video": "own_adl_sit_1.mp4",
+      "seconds": 46.1,
+      "baseline": "0 alarms",
+      "skeleton": "0 alarms",
+      "skeleton+det": "0 alarms"
+    },
+    {
+      "video": "own_adl_sit_2.mp4",
+      "seconds": 54.8,
+      "baseline": "0 alarms",
+      "skeleton": "0 alarms",
+      "skeleton+det": "0 alarms"
+    },
+    {
+      "video": "own_adl_walk_1.mp4",
+      "seconds": 55.8,
+      "baseline": "0 alarms",
+      "skeleton": "0 alarms",
+      "skeleton+det": "0 alarms"
+    },
+    {
+      "video": "own_fall_backward_1.mp4",
+      "seconds": 54.8,
+      "baseline": "3/5 falls, 0 extra",
+      "skeleton": "3/5 falls, 0 extra",
+      "skeleton+det": "0/5 falls, 0 extra"
+    },
+    {
+      "video": "own_fall_forward_1.mp4",
+      "seconds": 45.6,
+      "baseline": "3/4 falls, 1 extra",
+      "skeleton": "3/4 falls, 1 extra",
+      "skeleton+det": "1/4 falls, 0 extra"
+    },
+    {
+      "video": "own_fall_left_1.mp4",
+      "seconds": 50.0,
+      "baseline": "3/5 falls, 0 extra",
+      "skeleton": "3/5 falls, 0 extra",
+      "skeleton+det": "3/5 falls, 0 extra"
+    },
+    {
+      "video": "own_fall_right_1.mp4",
+      "seconds": 55.4,
+      "baseline": "4/5 falls, 2 extra",
+      "skeleton": "4/5 falls, 2 extra",
+      "skeleton+det": "3/5 falls, 0 extra"
+    },
+    {
+      "video": "own_fall_slide_chair_1.mp4",
+      "seconds": 76.7,
+      "baseline": "4/6 falls, 1 extra",
+      "skeleton": "4/6 falls, 1 extra",
+      "skeleton+det": "2/6 falls, 0 extra"
+    },
+    {
+      "video": "own_fall_slide_chair_2.mp4",
+      "seconds": 54.7,
+      "baseline": "2/2 falls, 0 extra",
+      "skeleton": "2/2 falls, 0 extra",
+      "skeleton+det": "0/2 falls, 0 extra"
+    }
+  ],
+  "totals": {
+    "baseline": {
+      "caught": 19,
+      "falls": 27,
+      "fa": 0,
+      "normal_min": 7.930312222222222
+    },
+    "skeleton": {
+      "caught": 19,
+      "falls": 27,
+      "fa": 0,
+      "normal_min": 7.930312222222222
+    },
+    "skeleton+det": {
+      "caught": 9,
+      "falls": 27,
+      "fa": 0,
+      "normal_min": 7.930312222222222
+    }
+  },
+  "detector_ms": {
+    "median": 81.43330000029891,
+    "mean": 90.2151802828266,
+    "n": 2475
+  }
+}
