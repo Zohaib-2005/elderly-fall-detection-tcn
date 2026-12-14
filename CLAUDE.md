@@ -1,13 +1,13 @@
 # Repository guide
 
-This is a final-year project for camera-based elderly fall detection. MediaPipe Pose produces landmarks; normalized posture features feed a rule-based state machine; a confirmed event can trigger a local alarm, SMS, and a short video clip. The Raspberry Pi 5 is the intended target, but Pi performance and end-to-end operation are not yet verified.
+This is a final-year project for camera-based elderly fall detection. MediaPipe Pose produces landmarks; normalized posture features feed an ONNX hard-negative TCN (`models/fall_tcn_hn.onnx`, default) or the rule-based state machine (fallback); a confirmed event can trigger a local alarm, SMS, and a short video clip. The Raspberry Pi 5 is the intended target, but Pi performance and end-to-end operation are not yet verified.
 
 ## Start each task
 
-- Read `PROGRESS.md` for current status, known issues, next steps, and the task log.
-- Read `CODEGRAPH.md` for the module map and import flow before exploring.
+- Read `docs/PROGRESS.md` for current status, known issues, next steps, and the task log.
+- Read `docs/CODEGRAPH.md` for the module map and import flow before exploring.
 - Never read `.venv*/`, `.dist/`, `*.task`, `datasets/raw/`, `experiments/runs/`, video files, or large generated CSV files.
-- After a task, update `PROGRESS.md`; when code changes, refresh the affected `CODEGRAPH.md` entries and line references.
+- After a task, update `docs/PROGRESS.md`; when code changes, refresh the affected `docs/CODEGRAPH.md` entries and line references.
 - Ask before deleting user data or pushing changes.
 
 ## Layout
