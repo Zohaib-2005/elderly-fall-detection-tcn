@@ -42,7 +42,7 @@ def test_defaults_when_missing():
     os.environ["ALERT_TO"] = "+923001111111, +923002222222"
     with tempfile.TemporaryDirectory() as d:
         s = load_settings(Path(d) / "settings.json")
-    assert s == {"sensitivity": "medium", "detector": "ml", "person_check": False, "person_detector": False, "long_lie_s": 0, "room_name": CAMERA_NAME,
+    assert s == {"sensitivity": "medium", "detector": "ml", "room_name": CAMERA_NAME,
                  "alert_to": ["+923001111111", "+923002222222"],
                  "camera_index": CAMERA_INDEX, "camera_type": DEFAULTS["camera_type"]}, s
     assert DEFAULTS["camera_type"] in ("pi", "usb")
@@ -56,7 +56,7 @@ def test_saved_settings_roundtrip():
         assert errors == [], errors
         save_settings(path, settings)
         assert load_settings(path) == dict(settings, camera_type=DEFAULTS["camera_type"])
-        assert settings == {"sensitivity": "high", "detector": "ml", "person_check": False, "person_detector": False, "long_lie_s": 0, "room_name": "Ward 3",
+        assert settings == {"sensitivity": "high", "detector": "ml", "room_name": "Ward 3",
                             "alert_to": ["+923001234567"], "camera_index": 2}
 
 
@@ -207,15 +207,6 @@ def test_history_uses_label_else_track_id():
     assert [r["track_ids"] for r in rows] == [[5], [2]], rows
 
 
-def test_person_checks_and_long_lie_settings():
-    settings, errors = validate_settings(form(person_check="on", person_detector="on", long_lie_s="30"))
-    assert not errors and settings["person_check"] and settings["person_detector"] and settings["long_lie_s"] == 30
-    settings, errors = validate_settings(form(long_lie_s="7"))
-    assert any("Long-lie" in e for e in errors), errors
-    settings, errors = validate_settings(form())
-    assert not errors and not settings["person_check"] and not settings["person_detector"] and settings["long_lie_s"] == 0
-
-
 def test_detector_setting_defaults_to_ml_and_accepts_rule():
     settings, errors = validate_settings(form(detector="rule"))
     assert not errors and settings["detector"] == "rule", (settings, errors)
@@ -234,7 +225,7 @@ def main():
              test_history_clip_without_alert_no_sms, test_history_old_run_without_clips,
              test_history_missing_root, test_results_numbers, test_history_shows_display_status,
              test_history_uses_label_else_track_id,
-             test_detector_setting_defaults_to_ml_and_accepts_rule, test_person_checks_and_long_lie_settings]
+             test_detector_setting_defaults_to_ml_and_accepts_rule]
     for t in tests:
         t()
         print(f"PASS {t.__name__}")

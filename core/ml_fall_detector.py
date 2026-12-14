@@ -32,9 +32,12 @@ DEFAULT_ONNX_PATH = PROJECT_ROOT / "models" / "fall_tcn_hn.onnx"  # default ML m
 # sweep (own 21/27 falls, 1.64 false alarms/min, 7/60 public-val normal clips alarmed). "low" is stricter
 # and has not been evaluated.
 ML_TUNED_PRESETS = {
-    "low": {"alarm_on": "falling", "enter_fall_prob": 0.95, "ema_alpha": 0.65, "confirm_frames": 10},
-    "medium": {"alarm_on": "falling", "enter_fall_prob": 0.92, "ema_alpha": 0.65, "confirm_frames": 8},
-    "high": {"alarm_on": "falling", "enter_fall_prob": 0.86, "ema_alpha": 0.65, "confirm_frames": 8},
+    "low": {"alarm_on": "falling", "enter_fall_prob": 0.95, "ema_alpha": 0.65, "confirm_frames": 10,
+            "person_gate": True},
+    "medium": {"alarm_on": "falling", "enter_fall_prob": 0.92, "ema_alpha": 0.65, "confirm_frames": 8,
+               "person_gate": True},
+    "high": {"alarm_on": "falling", "enter_fall_prob": 0.86, "ema_alpha": 0.65, "confirm_frames": 8,
+             "person_gate": True},
 }
 
 _SESSION_LOCK = threading.Lock()
@@ -146,8 +149,9 @@ class MLFallDetector:
         # core.person_validity (torso + a leg visible, plausible limb lengths, persistent), and is not
         # contradicted by the optional person detector (person_confirmed=False passed per frame).
         self.person_gate = person_gate
-        # Long-lie alert (off when 0): enter FALLEN if a (valid) person stays horizontal and low for this
-        # many seconds, even without a detected falling motion (e.g. found on the floor).
+        # Long-lie alert (off when 0; not exposed in Settings): enter FALLEN if a (valid) person stays
+        # horizontal and low for this many seconds without a detected fall. Future work: in live tests the
+        # pose model often lost people lying on the floor, so it is not validated and stays off.
         self.long_lie_s = long_lie_s
         self.model_path = Path(model_path)
         self._infer_fn = infer_fn

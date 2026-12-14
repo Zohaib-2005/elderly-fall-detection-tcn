@@ -50,7 +50,7 @@ GAP_RESET_S = 0.25
 
 
 class _Person:
-    __slots__ = ("calculator", "detector", "last_state", "last_seen", "prev_hip_y", "last_confirmed")
+    __slots__ = ("calculator", "detector", "last_state", "last_seen", "prev_hip_y")
 
     def __init__(self, sensitivity, detector_type="ml", model_path=DEFAULT_ONNX_PATH,
                  detector_factory=None, ml_options=None):
@@ -68,21 +68,13 @@ class _Person:
         self.last_state = FallState.NORMAL
         self.last_seen = None
         self.prev_hip_y = None
-        self.last_confirmed = None  # time the person detector last confirmed this track
-
-
-# A track confirmed by the person detector stays confirmed this long. Requiring a confirmation on every
-# frame cost 10 of 19 caught own falls (the detector often misses people mid-fall or lying down).
-PERSON_CONFIRM_MEMORY_S = 10.0
 
 
 class PersonMonitor:
     def __init__(self, tracker=None, sensitivity: str = "medium",
                  detector_type: str = "ml", model_path: Path | str = DEFAULT_ONNX_PATH,
-                 detector_factory=None, ml_options: dict | None = None, person_detector=None):
-        """ml_options: extra MLFallDetector settings (e.g. person_gate=True, long_lie_s=30).
-        person_detector: optional core.person_validity.PersonDetectorGate; the caller runs its
-        update(mp_image, w, h) each frame, and each skeleton is then checked against its person boxes."""
+                 detector_factory=None, ml_options: dict | None = None):
+        """ml_options: extra MLFallDetector settings that override the tuned preset (e.g. long_lie_s=30)."""
         self.tracker = tracker or PersonTracker()
         self.sensitivity = sensitivity
         self.model_path = Path(model_path)
@@ -94,7 +86,6 @@ class PersonMonitor:
         self.detector_type = detector_type
         self.detector_factory = detector_factory
         self.ml_options = dict(ml_options or {})
-        self.person_detector = person_detector
         self._people = {}
 
     @property
@@ -179,12 +170,6 @@ class PersonMonitor:
             )
             if isinstance(person.detector, MLFallDetector):
                 det_kwargs["ml_vec"] = ml_vec
-                if self.person_detector is not None and box is not None:
-                    if self.person_detector.confirms(box):
-                        person.last_confirmed = now_s
-                    det_kwargs["person_confirmed"] = (
-                        person.last_confirmed is not None
-                        and now_s - person.last_confirmed <= PERSON_CONFIRM_MEMORY_S)
             _, confidence, reason = person.detector.process_frame(**det_kwargs)
             # Use the detector's internal state: on a low-quality frame process_frame
             # reports NORMAL while the fall is still in progress (would re-fire alerts).

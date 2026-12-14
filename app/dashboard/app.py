@@ -24,7 +24,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from core.camera import CAMERA_TYPES
-from app.dashboard.store import (DETECTORS, LONG_LIE_CHOICES, SENSITIVITIES, load_history, load_results, load_settings,
+from app.dashboard.store import (DETECTORS, SENSITIVITIES, load_history, load_results, load_settings,
                                     save_settings, validate_settings)
 
 STREAM_FPS = 10        # /video_feed sends at most this many frames per second
@@ -113,16 +113,13 @@ def create_app(runner, runs_root: Path, settings_path: Path,
                 save_settings(settings_path, dict(load_settings(settings_path), **values))
                 return redirect(url_for("settings", saved=1))
             form = {k: request.form.get(k, "") for k in
-                    ("sensitivity", "detector", "long_lie_s", "room_name", "alert_to", "camera_index")}
-            form.update(person_check=request.form.get("person_check") == "on",
-                        person_detector=request.form.get("person_detector") == "on")
+                    ("sensitivity", "detector", "room_name", "alert_to", "camera_index")}
             saved = False
         else:
             s = load_settings(settings_path)
             form = dict(s, alert_to=", ".join(s["alert_to"]))
         page = render_template("settings.html", page="settings", form=form, errors=errors,
                                saved=saved, sensitivities=SENSITIVITIES, detectors=DETECTORS,
-                               long_lie_choices=LONG_LIE_CHOICES,
                                running=runner.status()["running"])
         return page, 400 if errors else 200
 

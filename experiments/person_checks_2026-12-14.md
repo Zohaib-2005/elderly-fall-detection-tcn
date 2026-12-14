@@ -60,3 +60,6 @@ The person detector misses many people mid-fall or lying (especially falling bac
   hand close to the camera (2-3 clips), an empty chair / chair with clothes (2), lying on the floor in several ways (5-6,
   stay down at least 40 s), lying on a bed or sofa (2), and normal walking/sitting (2). Then
   `python evaluation/person_gate_replay.py --videos experiments/recordings/*.mp4` compares all settings.
+## Update (same day): simplified
+
+Per the user: the person check is now always on (part of `ML_TUNED_PRESETS`) and has no setting. The person detector was removed (code, setting and the EfficientDet model file). The long-lie alert was removed from Settings; `MLFallDetector(long_lie_s=...)` remains, off, as future work.

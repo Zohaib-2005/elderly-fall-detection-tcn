@@ -17,7 +17,6 @@ from core.alerts import display_status
 SENSITIVITIES = ("low", "medium", "high")
 # "ml": hard-negative TCN (models/fall_tcn_hn.onnx, tuned preset); "rule": the original rule-based detector.
 DETECTORS = ("ml", "rule")
-LONG_LIE_CHOICES = (0, 15, 30, 60, 120)  # seconds on the floor before an alarm; 0 = off
 PHONE_RE = re.compile(r"^\+[0-9]{8,15}$")  # ASCII digits only (\d accepts Urdu digits)
 PK_PHONE_RE = re.compile(r"^\+92[0-9]{10}$")  # textbee queues a short number without error
 # An alert may be logged just before its clip starts (same frame, different clocks).
@@ -25,8 +24,6 @@ LINK_EARLY_S = 1.0
 
 # alert_to is filled from ALERT_TO when settings are loaded (load_env() may run after import).
 DEFAULTS = {"sensitivity": "medium", "detector": "ml", "room_name": CAMERA_NAME, "alert_to": [],
-            # extra ML checks, off until validated on real footage (see core/person_validity.py)
-            "person_check": False, "person_detector": False, "long_lie_s": 0,
             "camera_index": CAMERA_INDEX,
             # chosen on the Live page next to Start; first run: Pi camera if picamera2 is installed
             "camera_type": "pi" if pi_camera_available() else "usb"}
@@ -53,10 +50,6 @@ def load_settings(path) -> dict:
         settings["camera_type"] = DEFAULTS["camera_type"]
     if settings["detector"] not in DETECTORS:
         settings["detector"] = DEFAULTS["detector"]
-    for key in ("person_check", "person_detector"):
-        settings[key] = settings[key] is True
-    if settings["long_lie_s"] not in LONG_LIE_CHOICES:
-        settings["long_lie_s"] = DEFAULTS["long_lie_s"]
     return settings
 
 
@@ -85,14 +78,7 @@ def validate_settings(form: dict) -> tuple[dict, list[str]]:
     camera_ok = re.fullmatch(r"[0-9]", camera) is not None  # one ASCII digit: 0-9
     if not camera_ok:
         errors.append("Camera index must be a whole number from 0 to 9.")
-    long_lie = str(form.get("long_lie_s", "0")).strip()
-    if long_lie not in {str(c) for c in LONG_LIE_CHOICES}:
-        errors.append("Long-lie alert must be one of: " + ", ".join(str(c) for c in LONG_LIE_CHOICES) + " seconds.")
-    settings = {"sensitivity": sensitivity, "detector": detector,
-                "person_check": form.get("person_check") == "on",
-                "person_detector": form.get("person_detector") == "on",
-                "long_lie_s": int(long_lie) if long_lie.isdigit() else 0,
-                "room_name": room, "alert_to": phones,
+    settings = {"sensitivity": sensitivity, "detector": detector, "room_name": room, "alert_to": phones,
                 "camera_index": int(camera) if camera_ok else camera}
     return settings, errors
 

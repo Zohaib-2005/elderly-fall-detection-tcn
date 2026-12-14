@@ -1,11 +1,9 @@
-"""Full-pipeline replay of video files with and without the person checks (pose run once per frame).
+"""Full-pipeline replay of video files with and without the person check (pose run once per frame).
 
-Runs MediaPipe Pose on every frame and feeds three PersonMonitors side by side:
-  baseline        hard-negative TCN, default preset
-  skeleton        + skeleton check (person_gate)
-  skeleton+det    + skeleton check + EfficientDet-Lite0 person confirmation (every 10th frame)
+Runs MediaPipe Pose on every frame and feeds two PersonMonitors side by side:
+  default             hard-negative TCN, default preset (person check on)
+  no person check     the same with person_gate=False
 Own fall clips are scored with evaluate_own.match against fall_times.json; other clips report alarm counts.
-Also reports the person detector's time per call.
 
 Note: the default model was trained on all 13 own clips, so own-clip numbers are optimistic in absolute
 terms; the point here is the difference between the three columns.
@@ -31,7 +29,6 @@ if str(ROOT) not in sys.path:
 
 from core.fall_detector import FallState
 from core.person_monitor import PersonMonitor
-from core.person_validity import PersonDetectorGate
 from core.pose import create_landmarker, ensure_model, to_mp_image
 from evaluation.evaluate_own import MERGE_S, match
 
@@ -39,19 +36,17 @@ OWN_DIR = Path("E:/fall_datasets/own/original")
 DOWN = (FallState.FALLING, FallState.FALLEN)
 
 
-def replay(path: Path, gate: PersonDetectorGate):
+def replay(path: Path):
     monitors = {
-        "baseline": PersonMonitor(),
-        "skeleton": PersonMonitor(ml_options={"person_gate": True}),
-        "skeleton+det": PersonMonitor(ml_options={"person_gate": True}, person_detector=gate),
+        "default": PersonMonitor(),
+        "no person check": PersonMonitor(ml_options={"person_gate": False}),
     }
     alarms = {k: [] for k in monitors}
     prev = {k: False for k in monitors}
     landmarker = create_landmarker(ensure_model())
     cap = cv2.VideoCapture(str(path))
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
-    gate._frame = 0
-    det_ms, i = [], 0
+    i = 0
     try:
         while True:
             ok, frame = cap.read()
@@ -61,10 +56,6 @@ def replay(path: Path, gate: PersonDetectorGate):
             t_ms = i * 1000.0 / fps
             img = to_mp_image(frame)
             res = landmarker.detect_for_video(img, int(t_ms))
-            due = gate._frame % gate.interval == 0
-            gate.update(img, w, h)
-            if due:
-                det_ms.append(gate.last_ms)
             for k, m in monitors.items():
                 m.update(res.pose_landmarks or [], t_ms, w, h)
                 down = bool(m.people_down())
@@ -75,7 +66,7 @@ def replay(path: Path, gate: PersonDetectorGate):
     finally:
         cap.release()
         landmarker.close()
-    return alarms, det_ms, i / fps
+    return alarms, i / fps
 
 
 def main():
@@ -85,12 +76,10 @@ def main():
     videos = [Path(v) for v in args.videos] if args.videos else sorted(OWN_DIR.glob("*.mp4"))
     truth = {k: v for k, v in json.loads((ROOT / "datasets/annotations/fall_times.json").read_text()).items()
              if not k.startswith("_")}
-    gate = PersonDetectorGate()
-    rows, all_ms = [], []
-    totals = {k: {"caught": 0, "falls": 0, "fa": 0, "normal_min": 0.0} for k in ("baseline", "skeleton", "skeleton+det")}
+    rows = []
+    totals = {k: {"caught": 0, "falls": 0, "fa": 0, "normal_min": 0.0} for k in ("default", "no person check")}
     for v in videos:
-        alarms, det_ms, dur = replay(v, gate)
-        all_ms += det_ms
+        alarms, dur = replay(v)
         row = {"video": v.name, "seconds": round(dur, 1)}
         for k, a in alarms.items():
             if v.stem in truth:
@@ -104,11 +93,9 @@ def main():
         print(row, flush=True)
     out = ROOT / "experiments" / "person_gate"
     out.mkdir(parents=True, exist_ok=True)
-    summary = {"rows": rows, "totals": totals,
-               "detector_ms": {"median": float(np.median(all_ms)), "mean": float(np.mean(all_ms)), "n": len(all_ms)}}
+    summary = {"rows": rows, "totals": totals}
     (out / "replay.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(json.dumps(summary["totals"], indent=1))
-    print("person detector ms per call:", summary["detector_ms"])
 
 
 if __name__ == "__main__":

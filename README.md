@@ -41,7 +41,10 @@ the earlier rule-based evaluation.
    body angle, hip drop, vertical hip speed, body width-to-height ratio, hips above feet, legs visible.
 4. **Sequence model:** features are resampled to 20 Hz; the TCN reads a 32-frame window (1.6 s) and outputs
    probabilities for NORMAL, FALLING and FALLEN.
-5. **Alarm logic:** the probability of falling (FALLING + FALLEN) is smoothed (EMA 0.65). When it stays at or above
+5. **Person check:** a skeleton may only start an alarm if both shoulders and both hips are visible, limb lengths
+   are humanly possible, and this holds in 6 of the last 10 frames. This stops fake skeletons that MediaPipe fits
+   to a hand near the lens or a chair. It is always on and cost no falls on validation.
+6. **Alarm logic:** the probability of falling (FALLING + FALLEN) is smoothed (EMA 0.65). When it stays at or above
    0.92 long enough to fill an 8-frame confirmation counter, the person enters FALLING and the alarm starts.
    FALLEN is confirmed while they stay down; standing up again returns them to NORMAL.
 
@@ -260,6 +263,11 @@ accuracy, so test with the real cameras before relying on them. RTSP input is no
 - Slow chair slides and forward falls are the weakest cases; more recordings are needed.
 - Only one camera angle has been tested; ceiling-mounted CCTV angles are untested.
 - Live Pi camera performance, long multi-person sessions and the SMS path on the Pi still need to be verified.
+- Someone who lies down slowly or is already on the floor is not alarmed: the model detects the falling motion.
+  A long-lie rule exists in `MLFallDetector(long_lie_s=...)` but is off, because in live tests the pose model often
+  lost people lying on the floor at low camera heights (future work: higher camera mount, pose model for lying people).
+- A person-detector gate (EfficientDet-Lite0) was tested to block fake skeletons and removed: it missed people
+  mid-fall and lying down (17 instead of 19 own falls) and cost 73-90 ms per call.
 
 ## Acknowledgments
 

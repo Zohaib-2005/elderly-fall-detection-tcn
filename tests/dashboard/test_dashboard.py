@@ -173,7 +173,7 @@ def test_settings_invalid_phone_shows_error_and_not_saved():
                                              "alert_to": "+923001234567", "camera_index": "1"})
         assert r.status_code == 302
         saved = json.loads(e.settings_path.read_text(encoding="utf-8"))
-        assert saved == {"sensitivity": "high", "detector": "ml", "person_check": False, "person_detector": False, "long_lie_s": 0, "room_name": "Ward 3",
+        assert saved == {"sensitivity": "high", "detector": "ml", "room_name": "Ward 3",
                          "alert_to": ["+923001234567"], "camera_index": 1,
                          "camera_type": DEFAULTS["camera_type"]}, saved
         html = e.client.get("/settings").data.decode()
