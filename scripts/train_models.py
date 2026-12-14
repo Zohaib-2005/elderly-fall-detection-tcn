@@ -197,7 +197,8 @@ def clip_minutes(tracks: dict) -> float:
 
 # --------------------------------------------------------------------------- training
 
-def train_one(arch, X_tr, y_tr, X_va, y_va, epochs, seed, log_prefix="", pos_scale=1.0):
+def train_one(arch, X_tr, y_tr, X_va, y_va, epochs, seed, log_prefix="", pos_scale=1.0, history=None):
+    """history: optional list; one dict per epoch (train loss, val window metrics) is appended."""
     torch.manual_seed(seed)
     np.random.seed(seed)
     counts = np.bincount(y_tr, minlength=3).astype(np.float32)
@@ -218,15 +219,20 @@ def train_one(arch, X_tr, y_tr, X_va, y_va, epochs, seed, log_prefix="", pos_sca
     best, best_state, best_ep = None, None, 0
     for ep in range(1, epochs + 1):
         model.train()
+        loss_sum, n_seen = 0.0, 0
         for xb, yb in tr_loader:
             xb, yb = xb.to(dev), yb.to(dev)
             opt.zero_grad()
             loss = crit(model(xb), yb)
+            loss_sum += float(loss) * len(yb)
+            n_seen += len(yb)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)
             opt.step()
         sched.step()
         m = evaluate_windows(model, va_loader, dev)
+        if history is not None:
+            history.append({"epoch": ep, "train_loss": loss_sum / max(n_seen, 1), **m})
         if best is None or m["score"] > best["score"]:
             best, best_ep = m, ep
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}

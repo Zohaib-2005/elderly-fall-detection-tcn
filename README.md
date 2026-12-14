@@ -1,16 +1,109 @@
-# Elderly Fall Detection
+# Elderly Fall Detection System
 
-A camera-based fall detector for elderly care, built for a Raspberry Pi 5. MediaPipe Pose turns each camera frame
-into body keypoints; a small **temporal convolutional network (TCN)** reads the last 1.6 seconds of each person's
-posture and classifies it as **NORMAL → FALLING → FALLEN**. A confirmed fall raises a local alarm, can send an SMS
-to caregivers, and saves a short clip. The original rule-based detector is kept as a fallback.
+A real-time, camera-based fall detection system for elderly care that runs on a **Raspberry Pi 5**. It combines
+**MediaPipe pose estimation** with a small **temporal convolutional network (TCN)** to recognise the moment a person
+falls and while they stay on the ground. No wearable is needed. A confirmed fall raises a local alarm, can send an SMS
+to caregivers, and saves a short video clip.
 
 > **Safety notice:** This is a university final-year prototype, not a medical device or a substitute for
 > supervision. It can miss falls and produce false alarms. Do not rely on it as the sole means of protection.
 
-## Headline results
+---
 
-On a 149-clip public test set that was never used for training or tuning (UR Fall, Le2i, CAUCAFall):
+## Why This Matters
+
+| The problem | The impact |
+|---|---|
+| About **842,000** people die from falls worldwide each year (WHO, 2023 estimate) | Falls are the **second-leading cause of unintentional injury deaths**, after road injuries |
+| About **71%** of fall deaths are among adults **aged 60 and over** | Older people living alone may not be able to call for help after a fall |
+| Many more falls need medical attention and cause lasting disability | The sooner help arrives, the better the outcome |
+
+Source: [WHO fact sheet: Falls](https://www.who.int/news-room/fact-sheets/detail/falls) (accessed 14 December 2026).
+
+This system watches a room with an ordinary camera and raises an alarm automatically, so help can be called even when
+the person cannot do it themselves.
+
+---
+
+## How It Works
+
+```mermaid
+flowchart LR
+    A[Camera<br/>Pi camera or USB] --> B[MediaPipe Pose Lite<br/>33 landmarks per person]
+    B --> C[Person tracking<br/>P1, P2, ...]
+    C --> D[Person check<br/>real body? torso visible,<br/>plausible proportions]
+    D --> E[46 features per frame<br/>resampled to 20 Hz]
+    E --> F[Hard-negative TCN<br/>32-frame window, 1.6 s<br/>ONNX, 0.14 ms]
+    F --> G[Smoothing + confirmation<br/>EMA 0.65, p >= 0.92, 8 frames]
+    G --> H{State}
+    H -->|NORMAL| I[Monitoring]
+    H -->|FALLING / FALLEN| J[Alarm, SMS countdown,<br/>event clip, dashboard]
+```
+
+1. **Pose:** MediaPipe Pose Landmarker Lite finds each person's 33 body landmarks.
+2. **Tracking:** each skeleton is matched to a person id, so every person has their own detector.
+3. **Person check:** a skeleton may only start an alarm if both shoulders and both hips are visible, limb lengths are
+   humanly possible, and this holds in 6 of the last 10 frames. This is meant to stop fake skeletons fitted to a hand
+   near the lens or a chair.
+4. **Features:** 46 numbers per frame (below), resampled to 20 frames per second.
+5. **Sequence model:** the TCN reads the last 32 frames (1.6 s) and outputs probabilities for NORMAL, FALLING, FALLEN.
+6. **Confirmation:** the fall probability is smoothed; when it stays at or above 0.92 long enough to fill an 8-frame
+   counter, the person enters FALLING and the alarm starts. FALLEN follows while they stay down.
+
+### The 46 Extracted Features
+
+| Group | Features | Count |
+|---|---|---:|
+| Joint positions | Nose, shoulders, elbows, wrists, hips, knees, ankles: x and y relative to the hip centre, scaled by torso length | 26 |
+| Joint visibility | One flag per joint: was it reliably detected? | 13 |
+| Hip height | Hip centre height in the image (0 top, 1 bottom) | 1 |
+| Body angle | Hip-to-head angle from vertical (0 upright, 0.5 horizontal) | 1 |
+| Hip drop | How far the hips dropped over the last second | 1 |
+| Vertical speed | Hip speed up or down, per second | 1 |
+| Width / height ratio | Body box shape (lying people are wide) | 1 |
+| Hips above feet | Hip height above the ankles relative to leg length (about 1 standing, 0 lying) | 1 |
+| Legs visible | Flag: knees and ankles detected | 1 |
+
+### Feature Visualization: Normal vs Falling vs Fallen
+
+![Posture feature distributions by state](docs/images/feature_distributions.png)
+
+Fallen people have lower hips, a larger body angle, a wider body box and hips close to foot level. Normal activity
+sits clearly apart on body angle and hips-above-feet, which is why these features carry most of the signal.
+
+---
+
+## Demo Results
+
+Frames rendered by the real pipeline and overlay (`evaluation/make_demo_frames.py`) from our own test recordings.
+
+### Fall in progress (FALLING)
+
+![FALLING state during a fall to the side](docs/images/demo_falling.jpg)
+
+The fall is detected mid-motion: the red skeleton and label mark FALLING, and the alarm starts.
+
+### Person on the ground (FALLEN)
+
+![FALLEN state about two seconds later](docs/images/demo_fallen.jpg)
+
+About 2 seconds later the person is still down: the orange skeleton and the banner show FALLEN with a timer.
+
+### No false alarm: standing and moving around
+
+| Standing | Leaning on a counter |
+|---|---|
+| ![NORMAL while standing](docs/images/demo_normal_standing.jpg) | ![NORMAL while bending](docs/images/demo_normal_bending.jpg) |
+
+Everyday movement stays NORMAL (green).
+
+---
+
+## Model Performance
+
+### Overall Metrics
+
+**Public held-out test set** (149 clips from UR Fall, Le2i and CAUCAFall, never used for training or tuning):
 
 | Detector | Falls caught | Normal clips with a false alarm |
 |---|---:|---:|
@@ -18,257 +111,285 @@ On a 149-clip public test set that was never used for training or tuning (UR Fal
 | TCN, tuned | 79 / 88 (89.8%) | 3 / 61 (4.9%) |
 | **Hard-negative TCN, tuned (default)** | **82 / 88 (93.2%)** | **1 / 61 (1.6%)** |
 
-On a Raspberry Pi 5 the full pipeline runs at **17.4 FPS** on a 720p video, with the TCN taking about 1 ms per frame
-(details below).
+![Detector comparison on the public test set](docs/images/detector_comparison.png)
 
-## Dashboard preview
+**Window level** (default model, 6,292 windows of the public test clips, before smoothing and confirmation):
 
-| Live view (camera stopped) | Held-out evaluation results |
-|---|---|
-| ![Dashboard Live page showing its camera-off placeholder](docs/assets/dashboard-live-camera-off.png) | ![Dashboard results page showing measured fall detection and false-alarm rates](docs/assets/dashboard-results.png) |
+| Metric | Value |
+|---|---:|
+| Accuracy | 88.7% |
+| Macro F1 | 0.765 |
+| ROC AUC, fall vs normal | 0.940 |
+| ROC AUC, FALLEN | 0.962 |
 
-The screenshots are real dashboard pages rendered with a stopped runner (no live recording). The results page shows
-the earlier rule-based evaluation.
+**Own recordings** (13 videos, 27 falls, 7.9 minutes of normal activity; each video scored by a model that never saw it):
 
-## How it works
-
-![System architecture from camera input through pose features and person-specific detection to dashboard, alerts, and clips](docs/assets/architecture.svg)
-
-1. **Pose:** MediaPipe Pose Landmarker Lite finds up to several people per frame (33 landmarks each).
-2. **Tracking:** each skeleton is matched to a person id, so every person gets their own detector.
-3. **Features (46 per frame):** 13 joints (nose, shoulders, elbows, wrists, hips, knees, ankles) as x/y relative to the
-   hip centre, scaled by torso length, plus a visibility flag each (39 values); and 7 posture values: hip height,
-   body angle, hip drop, vertical hip speed, body width-to-height ratio, hips above feet, legs visible.
-4. **Sequence model:** features are resampled to 20 Hz; the TCN reads a 32-frame window (1.6 s) and outputs
-   probabilities for NORMAL, FALLING and FALLEN.
-5. **Person check:** a skeleton may only start an alarm if both shoulders and both hips are visible, limb lengths
-   are humanly possible, and this holds in 6 of the last 10 frames. This stops fake skeletons that MediaPipe fits
-   to a hand near the lens or a chair. It is always on and cost no falls on validation.
-6. **Alarm logic:** the probability of falling (FALLING + FALLEN) is smoothed (EMA 0.65). When it stays at or above
-   0.92 long enough to fill an 8-frame confirmation counter, the person enters FALLING and the alarm starts.
-   FALLEN is confirmed while they stay down; standing up again returns them to NORMAL.
-
-### Three states
-
-| State | Meaning | Action |
-|---|---|---|
-| NORMAL | Standing, walking, sitting, bending | Monitoring |
-| FALLING | A fall is in progress | Local alarm starts; SMS countdown (cancel with **I'm OK**) |
-| FALLEN | Person is on the ground | Alarm continues; event clip saved |
-
-### Model
-
-| | Hard-negative TCN (default) |
-|---|---|
-| Layers | 1x1 input conv, 3 causal residual blocks (dilation 1, 2, 4, kernel 3), 2-layer head |
-| Parameters | 34,843 |
-| ONNX file | `models/fall_tcn_hn.onnx`, 151 KB |
-| Inference | 0.136 ms per window (ONNX Runtime, CPU, 2 threads) |
-| Training | focal loss (gamma 1.5), class weights, AdamW, 30 epochs; mirror, scale, rotation, speed and noise augmentation |
-| Hard negatives | normal windows the first model scored as a fall (P >= 0.5) repeated 4x in a second training stage; fall class weights x0.85 |
-
-## Data and evaluation method
-
-| Dataset | Clips used | Labels |
-|---|---:|---|
-| [UR Fall Detection](https://fenix.ur.edu.pl/mkepski/ds/uf.html) | 70 | fall / daily activity per clip |
-| Le2i | 127 | annotated fall start and end frames |
-| CAUCAFall | 100 | fall / activity per clip |
-| Own recordings | 13 videos, 27 falls, 7.9 min of normal activity | marked fall times |
-
-- **Public test (149 clips)** is fixed and identical to the rule-based baseline's test set. It was used only to score
-  final models, never to train or tune them.
-- **Validation:** 5 folds. Each fold validates on 30 public-val clips plus a fold of own videos, split with
-  StratifiedGroupKFold by video, so no recording contributes frames to both training and validation. Each own fall is
-  therefore scored by a model that never saw its video.
-- **Leakage checks** (`evaluation/verify_ml.py`): train/val/test share no clip; the 5 folds cover all 13 own videos
-  exactly once; no training window is byte-identical to any validation or test window. All checks pass.
-- **Alarm thresholds** were chosen on the validation folds only (`scripts/tune_ml_thresholds.py`, 343 settings per
-  model), maximising F1 while keeping false alarms below the rule-based baseline.
-
-## Results
-
-### Public test set, by dataset
-
-| Dataset | Rule-based falls | Rule-based false-alarm clips | Hard-negative TCN falls | Hard-negative TCN false-alarm clips |
-|---|---:|---:|---:|---:|
-| URFD | 12 / 15 | 3 / 20 | 14 / 15 | 0 / 20 |
-| Le2i | 44 / 48 | 0 / 16 | 44 / 48 | 0 / 16 |
-| CAUCAFall | 23 / 25 | 4 / 25 | 24 / 25 | 1 / 25 |
-| **All** | **79 / 88** | **7 / 61** | **82 / 88** | **1 / 61** |
-
-### Own recordings (out-of-fold)
-
-| Detector | Falls caught | False alarms per minute of normal activity |
+| Detector | Falls caught | False alarms per minute |
 |---|---:|---:|
 | Rule-based | 21 / 27 | 2.15 |
 | TCN, untuned | 26 / 27 | 5.68 |
-| TCN, tuned | 18 / 27 | 1.39 |
 | **Hard-negative TCN, tuned (default)** | **20 / 27** | **1.39** |
 
-The own clips were also used to choose the thresholds, so the tuned own numbers are validation results, not an
-independent test.
+The own clips also helped choose the thresholds, so these are validation results, not an independent test.
 
-### Model development
+### Per-Class Performance
 
-| Model (untuned, 5-fold CV) | Params | Macro F1 | Fall F1 | Fall recall | False alarms / min |
-|---|---:|---:|---:|---:|---:|
-| TCN | 34,843 | 0.717 | 0.782 | 99.1% | 4.60 |
-| GRU (2 layers) | 29,695 | 0.715 | 0.778 | 98.3% | 4.37 |
-| Hard-negative TCN | 34,843 | 0.731 | 0.801 | 97.4% | 4.04 |
-
-Without tuned thresholds both models caught nearly every fall but alarmed on about half of normal public clips, which
-is why the alarm thresholds were tuned. After tuning, the TCN outperformed the GRU on the public test (79/88 vs 69/88
-falls at similar false-alarm rates) and was kept; hard-negative training then improved it further.
-
-### Threshold and confirmation experiment (validation folds)
-
-| Setting | Own falls | Own false alarms / min | Public-val normal clips alarmed | F1 |
+| Class | Precision | Recall | F1 | Windows |
 |---|---:|---:|---:|---:|
-| 0.92 / 8 frames (default) | 20 / 27 | 1.39 | 6 / 60 | 0.811 |
-| 0.92 / 6 frames | 20 / 27 | 1.52 | 7 / 60 | 0.810 |
-| 0.92 / 5 frames | 20 / 27 | 1.52 | 8 / 60 | 0.803 |
-| 0.90 / 8 frames | 21 / 27 | 1.39 | 7 / 60 | 0.814 |
+| NORMAL | 0.932 | 0.943 | 0.937 | 4,463 |
+| FALLING | 0.491 | 0.557 | 0.522 | 413 |
+| FALLEN | 0.872 | 0.804 | 0.837 | 1,416 |
 
-Fewer confirmation frames added false alarms without catching more own falls.
+![Per-class precision, recall and F1](docs/images/per_class_metrics.png)
 
-### Sensitivity settings
+FALLING is the hardest class: it lasts under a second, and its exact start and end are hard to label. In practice this
+matters less, because an alarm needs FALLING or FALLEN, and FALLEN is recognised well.
 
-| Setting | Threshold / frames | Own falls | Own false alarms / min | Public-val normal clips alarmed |
-|---|---|---:|---:|---:|
-| Low | 0.95 / 10 | 18 / 27 | 1.39 | 4 / 60 |
-| Medium (default) | 0.92 / 8 | 20 / 27 | 1.39 | 6 / 60 |
-| High | 0.86 / 8 | 21 / 27 | 1.64 | 7 / 60 |
+### Confusion Matrix
 
-These are validation numbers; only Medium has been scored on the public test.
+![Confusion matrix](docs/images/confusion_matrix.png)
 
-### What the model still misses
+### ROC Curves
 
-An audit of the 7 missed own falls (`evaluation/audit_missed_falls.py`) found: 4 where the model never became
-confident enough (peaks 0.84–0.93, mostly slow chair slides and forward falls), 2 where it was above the threshold for
-only 2 frames, and 1 that alarmed 3.6 s before its marked time (outside the scoring window). Pose drop-outs or the
-person being split into several tracks contributed in 3 of them. More recordings of slow chair slides and forward falls
-are the clearest next step.
+![ROC curves](docs/images/roc_curves.png)
 
-## Raspberry Pi 5 performance
+### Training Progress
 
-Measured on a Raspberry Pi 5 on 13 December 2026 with `scripts/benchmark_pi5.py`, using a recorded 720p video
-(`own_fall_left_1.mp4`) looped for 10 minutes. A live Pi camera run has not been measured yet.
+![Training curves](docs/images/training_curves.png)
+
+Loss and validation scores per epoch for the two training stages (re-run on CV fold 0 with the default model's
+settings, on CPU, so the numbers differ slightly from the Colab run). Stage 2 repeats the "hard negatives" (normal windows that stage 1 mistook for falls) four times.
+
+### Raspberry Pi 5 Performance
+
+Measured on a Raspberry Pi 5 with `scripts/benchmark_pi5.py` on a recorded 720p video looped for 10 minutes
+(a live Pi camera run has not been measured yet).
+
+![Raspberry Pi 5 latency per stage](docs/images/pi5_latency.png)
 
 | Measure | Result |
 |---|---:|
 | End-to-end frame rate | 17.4 FPS (17.8 first minute, 17.0 last minute) |
 | Time per frame | 57.5 ms mean, 84.9 ms p95 |
-| MediaPipe pose | 54.4 ms (about 95% of each frame) |
-| Tracking + features + TCN | about 1.0 ms |
-| Video read | 2.1 ms |
 | CPU | 157% for the process, 40% system-wide |
 | RAM | 284 MB |
 | Temperature | 56.9 °C average, 60.1 °C peak, no throttling |
 
-Pose estimation is the bottleneck; the TCN adds almost nothing.
+Pose estimation takes about 95% of each frame; the TCN adds about 1 ms.
 
-## Testing
+---
 
-All 14 test modules (218 tests) pass. They use fakes, so no camera, model download, web server or SMS is needed.
+## Three Detection States
 
-| Module | Tests |
-|---|---:|
-| `tests/core/test_alerts.py` | 41 |
-| `tests/core/test_fall_detector.py` (rule-based fallback) | 21 |
-| `tests/core/test_person_monitor.py` | 19 |
-| `tests/core/test_person_tracker.py` | 19 |
-| `tests/core/test_session.py` | 19 |
-| `tests/core/test_clip_recorder.py` | 17 |
-| `tests/core/test_features.py` | 9 |
-| `tests/core/test_ml_fall_detector.py` | 6 |
-| `tests/dashboard/test_dashboard_store.py` | 16 |
-| `tests/dashboard/test_dashboard.py` | 14 |
-| `tests/dashboard/test_dashboard_runner.py` | 14 |
-| `tests/evaluation/test_evaluate.py` | 11 |
-| `tests/evaluation/test_evaluate_own.py` | 8 |
-| `tests/evaluation/test_evaluate_got_up.py` | 4 |
+| State | Colour | Meaning | Action |
+|---|---|---|---|
+| **NORMAL** | Green | Standing, walking, sitting, bending | Monitoring |
+| **FALLING** | Red | A fall is in progress | Alarm starts; SMS countdown (cancel with **I'm OK**) |
+| **FALLEN** | Orange | Person is on the ground | Alarm continues with a timer; event clip saved |
+
+---
+
+## Tech Stack
+
+| Component | Technology |
+|---|---|
+| Pose estimation | MediaPipe Pose Landmarker Lite |
+| Sequence model | PyTorch TCN, exported to ONNX |
+| Inference | ONNX Runtime (CPU, 2 threads) |
+| Video | OpenCV, picamera2 on the Pi |
+| Dashboard | Flask |
+| SMS | TextBee Android gateway |
+| Training | Google Colab (T4 GPU) |
+| Hardware | Raspberry Pi 5 + Pi camera, or any PC with a USB webcam |
+
+### Architecture Details
+
+| | Hard-negative TCN (default) |
+|---|---|
+| Input | 32 frames x 46 features (1.6 s at 20 Hz) |
+| Layers | 1x1 input convolution, 3 causal residual blocks (dilation 1, 2, 4, kernel 3), 2-layer head |
+| Parameters | 34,843 |
+| File | `models/fall_tcn_hn.onnx`, 151 KB |
+| Speed | 0.136 ms per window |
+| Loss | Focal loss (gamma 1.5) with class weights |
+| Optimiser | AdamW, cosine learning rate, 30 epochs |
+| Augmentation | Mirroring, ±10% scale, ±7° rotation, ±15% speed, noise, joint drop-out |
+| Hard negatives | Second training stage with false-alarm look-alikes repeated 4x; fall class weights x0.85 |
+
+---
+
+## Dataset
+
+| Dataset | Clips | Labels |
+|---|---:|---|
+| [UR Fall Detection](https://fenix.ur.edu.pl/mkepski/ds/uf.html) | 70 | Fall or daily activity per clip |
+| Le2i Fall Detection | 127 | Annotated fall start and end frames |
+| CAUCAFall | 100 | Fall or activity per clip |
+| Own recordings | 13 videos (27 falls) | Marked fall times |
+
+- **Public test:** 149 clips, the same set as the rule-based baseline, used only for final scoring.
+- **Validation:** 5 folds. Each fold validates on 30 public-val clips plus a fold of own videos, split by video
+  (StratifiedGroupKFold), so no recording appears in both training and validation.
+- **Leakage checks** (`evaluation/verify_ml.py`) all pass: no clip is shared between splits and no training window is
+  identical to a validation or test window.
+
+---
+
+## Quick Start
+
+### Installation
 
 ```bash
-python tests/core/test_ml_fall_detector.py   # any module runs on its own
-python evaluation/verify_ml.py               # leakage + ONNX loading checks
+# Clone the repository
+git clone https://github.com/Zohaib-2005/elderly-fall-detection-tcn.git
+cd elderly-fall-detection-tcn
+
+# Install dependencies (Python 3.12 or newer)
+python -m pip install -r requirements.txt
 ```
 
-## Quick start
-
-Python 3.12 or newer:
+### Run the Dashboard
 
 ```bash
-python -m pip install -r requirements.txt
 python app/dashboard/app.py
 ```
 
-Open `http://localhost:5000`, or `http://<computer-LAN-IP>:5000` from another device on the same trusted Wi-Fi. The
-dashboard has **no login** and listens on all interfaces: keep it on a private network and never port-forward it.
+Open `http://localhost:5000` (or the address it prints from another device on the same Wi-Fi). On the **Live** page
+choose **Pi camera** or **USB webcam** and press **Start**. The dashboard has no login: keep it on a private network.
 
-```bash
-python scripts/run_detector.py                  # OpenCV live view; Q/ESC stop, O = I'm OK, P = pause alerts
-python scripts/run_detector.py --detector rule  # use the rule-based fallback
-python scripts/benchmark_pi5.py --camera-type pi --duration 600   # Pi 5 benchmark
+### Options
+
+| Where | Option | Values |
+|---|---|---|
+| Settings page | Fall detector | ML model (default) or Rule-based (fallback) |
+| Settings page | Sensitivity | Low (0.95 / 10 frames), Medium (0.92 / 8, default), High (0.86 / 8) |
+| Settings page | Room name, caregiver phones, camera index | |
+| Command line | `python scripts/run_detector.py [--detector rule]` | Simple window; Q stop, O "I'm OK", P pause alerts |
+| Command line | `python scripts/benchmark_pi5.py --camera-type pi --duration 600` | Pi 5 speed test |
+| Command line | `python scripts/record_raw.py --name <label> --seconds 30` | Record raw test clips |
+
+For SMS, copy `.env.example` to `.env` and set `TEXTBEE_API_KEY` and `ALERT_TO`. Without them, alerts run in dry-run mode.
+
+### Output
+
+Each run writes to `experiments/runs/run_YYYYMMDD_HHMMSS/`:
+
+```text
+alerts.json        # every alert, SMS status and "I'm OK" cancellations
+fall_events.json   # one entry per detected fall: person, frame, time, confidence, reason
+clips.json         # saved clips
+clips/clip_*.webm  # a few seconds of video around each fall
 ```
 
-The detector (ML model or rule-based), sensitivity, camera, room name and caregiver phones are set on the dashboard
-Settings page (`app/dashboard/settings.json`, git-ignored). The MediaPipe model downloads on first use.
-
-### Optional SMS
-
-SMS uses the TextBee Android gateway (internet and a configured Android phone needed). Copy `.env.example` to `.env`
-and set `TEXTBEE_API_KEY` and `ALERT_TO`. Never commit `.env`. Without them, alerts run in dry-run mode.
-
-### Reproducing the models
+### Reproducing the Models
 
 ```bash
-python scripts/prepare_sequences.py      # pose tracks + labelled windows (needs the raw videos)
+python scripts/prepare_sequences.py      # pose tracks and labelled windows (needs the raw videos)
 python scripts/train_models.py --archs TCN --hard-negatives 4 --pos-weight-scale 0.85 --tag hn \
     --folds-from models/cv_results_run2.json
 python scripts/tune_ml_thresholds.py --grid recovery --oof models/oof_logits_hn.npz --archs TCN_HN --tag recovery
 python evaluation/evaluate_ml.py --model models/fall_tcn_hn.onnx --preset models/tuned_presets_recovery.json
+python evaluation/make_readme_figures.py # the charts in this README
 ```
 
-Training was run on Google Colab (T4 GPU); `scripts/train_models.py` also runs on CPU.
+---
 
-## Using existing CCTV cameras
+## Project Structure
 
-The Pi can sit beside an existing CCTV system instead of using its own camera. Most DVRs (analog cameras) and NVRs
-(IP cameras) stream each camera over the network as an RTSP link. Connect the Pi to the same network, preferably by
-Ethernet, and point it at a camera's **sub-stream** (lower resolution, lighter for the Pi). The CCTV keeps recording
-as normal. From the benchmark above, one Pi 5 handles about **one camera** in real time.
+```text
+elderly-fall-detection/
+├── app/dashboard/            # Flask dashboard: live view, history, results, settings
+├── core/
+│   ├── pose.py               # MediaPipe Pose Landmarker
+│   ├── person_tracker.py     # per-person ids
+│   ├── person_monitor.py     # one detector per tracked person
+│   ├── person_validity.py    # person check (fake skeletons)
+│   ├── features.py           # posture features
+│   ├── ml_features.py        # 46-feature vector
+│   ├── ml_fall_detector.py   # ONNX TCN + smoothing + state machine (default)
+│   ├── fall_detector.py      # rule-based detector (fallback)
+│   ├── alerts.py             # alarm, SMS, "I'm OK"
+│   ├── clip_recorder.py      # event clips
+│   └── session.py            # shared detection loop
+├── scripts/
+│   ├── run_detector.py       # command-line entry point
+│   ├── prepare_sequences.py  # tracks + labelled windows
+│   ├── train_models.py       # TCN/GRU training, cross-validation, hard negatives, ONNX export
+│   ├── tune_ml_thresholds.py # threshold tuning on validation folds only
+│   ├── benchmark_pi5.py      # Raspberry Pi 5 speed test
+│   └── record_raw.py         # raw clip recorder
+├── evaluation/               # replay evaluators, leakage checks, audits, results/
+├── models/                   # fall_tcn_hn.onnx (default), other models, CV results, tuned presets
+├── experiments/              # diagnostics and benchmarks
+├── tests/                    # 14 modules, 219 tests
+├── datasets/                 # splits and annotations (raw videos are not committed)
+└── docs/images/              # README figures
+```
 
-The model was trained mostly on side views at about chest height. High ceiling-corner CCTV angles may reduce
-accuracy, so test with the real cameras before relying on them. RTSP input is not built into the app yet.
+---
 
-## Repository map
+## Key Features
 
-| Path | Responsibility |
-|---|---|
-| `core/` | Camera, pose, features (`ml_features.py`), tracking, ML detector (`ml_fall_detector.py`), rule detector, alerts, clips, session |
-| `app/dashboard/` | Flask dashboard, runner, templates, settings |
-| `scripts/` | CLI, training (`train_models.py`), tuning (`tune_ml_thresholds.py`), data prep, Pi benchmark |
-| `evaluation/` | Replay evaluators, leakage checks, audits, reports in `evaluation/results/` |
-| `models/` | ONNX models, checkpoints, CV results, tuned presets |
-| `experiments/` | Diagnostics (missed-fall audit, threshold experiment, benchmarks) |
-| `tests/` | Core, dashboard and evaluation tests |
-| `datasets/` | Splits and annotations; raw videos and processed data are not committed |
+- **No wearable device needed:** works with a Pi camera or any USB webcam.
+- **Multi-person tracking:** every person gets their own id and their own fall detector.
+- **Three-state detection:** NORMAL, FALLING (in progress) and FALLEN (on the ground).
+- **Fake-skeleton filter:** skeletons without a visible torso or with impossible proportions (e.g. fitted to a hand
+  or a chair) cannot start an alarm. It cost no falls in testing; it has not yet been tested on recorded hand/chair footage.
+- **Runs on a Raspberry Pi 5:** 17.4 FPS end to end; the TCN takes about 1 ms.
+- **Low false alarms:** 1 of 61 normal public test clips; everyday movement such as sitting and bending stays NORMAL.
+- **Caregiver alerts:** local alarm, SMS with an "I'm OK" cancel window, and saved event clips.
+- **Web dashboard:** live view, history, results and settings from any device on the same Wi-Fi.
+- **Rule-based fallback:** the original detector can be selected in Settings.
+- **Tested:** 219 tests across 14 modules, plus leakage and model-loading checks.
 
-## Limitations and next steps
+---
 
-- Own data is small (13 videos, 27 falls, 7.9 normal minutes); false alarms per hour of real home use are unknown.
-- CAUCAFall subjects appear in both training and test (different videos), so CAUCAFall results may be optimistic.
-- URFD and CAUCAFall fall times are estimated from posture, since they have no frame labels.
-- Slow chair slides and forward falls are the weakest cases; more recordings are needed.
-- Only one camera angle has been tested; ceiling-mounted CCTV angles are untested.
-- Live Pi camera performance, long multi-person sessions and the SMS path on the Pi still need to be verified.
-- Someone who lies down slowly or is already on the floor is not alarmed: the model detects the falling motion.
-  A long-lie rule exists in `MLFallDetector(long_lie_s=...)` but is off, because in live tests the pose model often
-  lost people lying on the floor at low camera heights (future work: higher camera mount, pose model for lying people).
-- A person-detector gate (EfficientDet-Lite0) was tested to block fake skeletons and removed: it missed people
-  mid-fall and lying down (17 instead of 19 own falls) and cost 73-90 ms per call.
+## Testing
+
+```bash
+python tests/core/test_ml_fall_detector.py   # every test module runs on its own
+python evaluation/verify_ml.py               # leakage + ONNX loading checks
+```
+
+All 14 test modules (219 tests) pass. They use fakes, so no camera, model download, web server or SMS is needed.
+
+---
+
+## Using Existing CCTV Cameras
+
+Most DVRs and NVRs stream each camera over the network as an RTSP link. A Pi on the same network can read a camera's
+**sub-stream** (lower resolution, lighter for the Pi) while the CCTV keeps recording. One Pi 5 handles about **one
+camera** in real time. RTSP input is not built into the app yet, and high ceiling-corner camera angles are untested.
+
+---
+
+## Limitations & Future Work
+
+### Current Limitations
+
+- **Small own dataset:** 13 videos, 27 falls and 7.9 minutes of normal activity; false alarms per hour of real home
+  use are unknown.
+- **Slow falls:** slow chair slides and forward falls are the weakest cases (most of the 7 missed own falls).
+- **Lying already on the floor:** the model detects the falling motion, so lying down slowly is not alarmed; with a
+  low camera, the pose model can also lose a person lying on the floor.
+- **Camera angle:** trained mostly on side views at about chest height; ceiling-mounted angles are untested.
+- **Dataset caveats:** CAUCAFall subjects appear in both training and test (different videos), and URFD/CAUCAFall
+  fall times are estimated, since those datasets have no frame labels.
+- **Pi deployment:** live Pi camera performance, long multi-person sessions and the SMS path on the Pi still need testing.
+
+### Future Improvements
+
+- Record more slow and forward falls, and longer normal-activity sessions at home.
+- A long-lie alert for someone who stays on the floor (implemented in `MLFallDetector(long_lie_s=...)`, off until
+  validated).
+- A pose model that handles lying people better, and a recommended camera mount (1.5–2 m high, angled down).
+- RTSP input for existing CCTV cameras.
+
+---
 
 ## Acknowledgments
 
-UR Fall Detection Dataset (University of Rzeszów), Le2i Fall Detection Dataset, CAUCAFall, and Google MediaPipe.
+- [UR Fall Detection Dataset](https://fenix.ur.edu.pl/mkepski/ds/uf.html), University of Rzeszów
+- Le2i Fall Detection Dataset
+- CAUCAFall dataset
+- [Google MediaPipe](https://developers.google.com/mediapipe)
