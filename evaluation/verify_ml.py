@@ -102,7 +102,7 @@ def main():
     print("\n== ONNX loading ==")
     sample_clip = "own_fall_left_1"
     tr = next(iter(tracks_by_clip[sample_clip].values()))
-    for arch in ("tcn_hn", "tcn", "gru"):
+    for arch in ("tcn_hn", "tcn"):
         path = MODELS / f"fall_{arch}.onnx"
         if not path.exists():
             check(False, f"{path.name} exists")

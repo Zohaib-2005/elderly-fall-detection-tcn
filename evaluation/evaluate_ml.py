@@ -251,9 +251,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-calibrate", action="store_true", help="Use default MLFallDetector preset without val tuning")
     ap.add_argument("--model", default=str(DEFAULT_ONNX_PATH),
-                    help="ONNX model to evaluate, e.g. models/fall_tcn.onnx or models/fall_gru.onnx")
+                    help="ONNX model to evaluate, e.g. models/fall_tcn_hn.onnx or models/fall_tcn.onnx")
     ap.add_argument("--preset", default=None,
-                    help="JSON from scripts/tune_ml_thresholds.py; uses the entry for this model (TCN/GRU)")
+                    help="JSON from scripts/tune_ml_thresholds.py; uses the entry for this model (e.g. TCN_HN)")
     args = ap.parse_args()
 
     global MLFallDetector, META_JSON, REPORT_MD
@@ -266,7 +266,7 @@ def main():
             super().__init__(**kw)
 
     MLFallDetector = _ModelDetector  # every detector below uses --model
-    stem = model_path.stem  # fall_tcn / fall_gru
+    stem = model_path.stem  # e.g. fall_tcn_hn
     if (model_path.parent / f"{stem}_meta.json").exists():
         META_JSON = model_path.parent / f"{stem}_meta.json"
     REPORT_MD = REPORT_MD.parent / f"ml_vs_rule_{stem}.md"
